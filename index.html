@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png?v=1">
 <link rel="manifest" href="icons/site.webmanifest">
 <link rel="preload" href="fonts/grenze-gotisch.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=28">
+<link rel="stylesheet" href="style.css?v=32">
 </head>
 <body>
 <div id="app">
@@ -31,8 +31,9 @@
     <section id="tag" aria-label="Selected piece" hidden></section>
     <div id="say" role="status"></div>
     <div id="crosshair"></div>
-    <div id="walkBar"><span id="walkHelp"></span><button class="btn main" id="walkStop">Decorate the yard</button></div>
-    <div id="paused" hidden><p>Paused at the gate.</p><button class="btn main" id="walkOn">Keep walking</button><button class="btn quiet" id="walkOff">Decorate the yard</button></div>
+    <div id="walkBar"><span id="walkHelp"></span></div>
+    <button class="btn main" id="walkStop" aria-keyshortcuts="Q"><kbd aria-hidden="true">Q</kbd>Customize the yard</button>
+    <div id="paused" hidden><p>Paused at the gate.</p><button class="btn main" id="walkOn">Keep walking</button><button class="btn quiet" id="walkOff">Customize the yard</button></div>
   </section>
 
   <section id="bench" aria-label="Bench">
@@ -80,6 +81,6 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
 } }
 </script>
-<script type="module" src="app.js?v=31"></script>
+<script type="module" src="app.js?v=32"></script>
 </body>
 </html>

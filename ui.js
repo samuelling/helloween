@@ -266,7 +266,7 @@ export function initUI(ctx) {
   // ------------------------------------------------------------------ walking
   $('walkBtn').onclick = () => walk.enter(); $('walkStop').onclick = $('walkOff').onclick = () => walk.exit();
   $('walkOn').onclick = () => { $('paused').hidden = true; walk.lock(); };
-  $('walkHelp').textContent = touch ? 'Left thumb walks, right thumb looks.' : 'W A S D to walk, mouse to look, Shift to run, F for a flashlight, M for sound. Q to decorate the yard';
+  $('walkHelp').textContent = touch ? 'Left thumb walks, right thumb looks.' : 'W A S D to walk, mouse to look, Shift to run, F for a flashlight, M for sound';
   function walking(on) { $('paused').hidden = true; body.classList.toggle('walking', on); deco.setDecorating(!on && (EDITS.includes(step) || shop)); }
 
   /** you walked into the fog and it gave you back */

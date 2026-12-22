@@ -55,6 +55,7 @@ export function initWalk({ scene, camera, renderer, orbit, root, ui, solid = [],
     return null;
   }
 
+  const lock = () => { try { renderer.domElement.requestPointerLock()?.catch?.(() => {}); } catch (e) { /* refused: dragging still works */ } };
   function enter(spawn) {
     state.on = true; state.carry = null; fog.walking = true; orbit.enabled = false;
     const s = spawn || { pos: [2.2, 0, 16.2], look: [0.2, 2.9, 0] };
@@ -63,7 +64,7 @@ export function initWalk({ scene, camera, renderer, orbit, root, ui, solid = [],
     camera.position.copy(state.feet).add(new THREE.Vector3(0, EYE, 0));
     camera.lookAt(...s.look);
     camera.fov = 70; camera.updateProjectionMatrix();
-    if (!matchMedia('(pointer: coarse)').matches) { plc.lock(); setTimeout(() => { if (state.on && !plc.isLocked) ui.onPaused?.(); }, 900); }      // no lock, no looking round: offer the way back in
+    if (!matchMedia('(pointer: coarse)').matches) { lock(); setTimeout(() => { if (state.on && !plc.isLocked) ui.onLoose?.(); }, 900); }      // some windows refuse the mouse until you click: dragging looks round meanwhile
     ui.onWalk?.(true);
   }
   function exit() {
@@ -81,6 +82,11 @@ export function initWalk({ scene, camera, renderer, orbit, root, ui, solid = [],
     if (e.code === 'Space' && state.grounded) { state.vy = JUMP; state.grounded = false; }
   });
   addEventListener('keyup', e => { state.keys[e.code] = false; });
+
+  let drag = null;
+  renderer.domElement.addEventListener('pointerdown', e => { if (state.on && !plc.isLocked && e.pointerType === 'mouse') { drag = [e.clientX, e.clientY]; lock(); } });
+  addEventListener('pointerup', () => { drag = null; });
+  addEventListener('pointermove', e => { if (!drag || !state.on || plc.isLocked) return; const q = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); q.y -= (e.clientX - drag[0]) * .004; q.x = THREE.MathUtils.clamp(q.x - (e.clientY - drag[1]) * .004, -1.4, 1.4); camera.quaternion.setFromEuler(q); drag = [e.clientX, e.clientY]; });
 
   // ---- touch: left half = move stick, right half = look
   const touches = new Map();
@@ -159,5 +165,5 @@ export function initWalk({ scene, camera, renderer, orbit, root, ui, solid = [],
     camera.position.set(state.feet.x, state.feet.y + EYE + bob, state.feet.z);
   }
 
-  return { enter, exit, update, state, get on() { return state.on; }, lock: () => plc.lock(), torch };
+  return { enter, exit, update, state, get on() { return state.on; }, lock, torch };
 }

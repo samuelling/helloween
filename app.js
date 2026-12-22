@@ -8,7 +8,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { initWalk } from './walk.js?v=28';
+import { initWalk } from './walk.js?v=29';
 import { addBlock } from './block.js?v=1';
 import { FogPass } from './fog.js?v=1';
 import { initDecorator } from './decorator.js?v=28';
@@ -99,7 +99,7 @@ Promise.all([fetch('scene.json?v=21').then(r => r.json()), fetch('light.json?v=4
   info = json; range = rng;
   info.cameras.push({ name: 'Block', photo: '', pos: [-19, 31, 50], target: [4, 0, 5], vfov: 46 });
   walk = initWalk({ scene, camera, renderer, orbit: controls, root, solid: block ? block.solid : [], fog, sound: () => sound,
-    ui: { onWalk: on => ui.walking(on), onPaused: () => ui.paused(), onTurned: n => ui.turned(n) } });
+    ui: { onWalk: on => ui.walking(on), onPaused: () => ui.paused(), onLoose: () => ui.say('Click the yard, then move the mouse to look around.'), onTurned: n => ui.turned(n) } });
   for (const L of info.lights) {
     const col = new THREE.Color().setRGB(...L.color);
     let l;
@@ -158,8 +158,8 @@ function applyLighting() {
   if (!nightThings) { nightThings = []; scene.traverse(o => { if (o.userData.nightGlow || o.userData.nightLight) nightThings.push(o); }); }
   for (const o of nightThings) o.isLight ? (o.intensity = o.userData.nightLight * (1 - d)) : (o.material.emissiveIntensity = o.userData.nightGlow * (1 - 0.95 * d));
   // the fog wall takes the colour of the air: grey-blue at night, white by day, gold at either end
-  fog.setCreep(set.creep); const F = fog.u; { const c = F.uAir.value.copy(k.h).lerp(k.a, .45), g = c.r * .3 + c.g * .5 + c.b * .2; c.lerp(tmpC.setRGB(g * .96, g * 1.02, g), .62).multiplyScalar(1 + 1.1 * k.stars); } F.uSunC.value.copy(k.s).multiplyScalar(.16); F.uSunD.value.copy(k.dir);
-  F.uLampC.value.setRGB(1, .40, .102).multiplyScalar(1.6 * (1 - d)); farLamps.uLampC.value.setRGB(1, .397, .102).multiplyScalar(60 * (1 - d));
+  fog.setCreep(set.creep); const F = fog.u; { const c = F.uAir.value.copy(k.h).lerp(k.a, .45), g = c.r * .3 + c.g * .5 + c.b * .2; c.lerp(tmpC.setRGB(g * .96, g * 1.02, g), .66).multiplyScalar(1 + 1.75 * k.stars); } F.uSunC.value.copy(k.s).multiplyScalar(.16); F.uSunD.value.copy(k.dir);
+  F.uLampC.value.setRGB(1, .47, .17).multiplyScalar(.95 * (1 - d)); farLamps.uLampC.value.setRGB(1, .397, .102).multiplyScalar(60 * (1 - d));
   bloom.strength = set.bloom * (1 - 0.8 * d);
   renderer.toneMappingExposure = set.exposure * k.e;
   if (!set.rolling || ++rollTick % 4 === 0) renderer.shadowMap.needsUpdate = true;      // a moving sun only needs fresh shadows every few frames

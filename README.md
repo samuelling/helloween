@@ -4,8 +4,8 @@ Our Watertown Halloween 2026 yard, rebuilt in Blender from photos. Live at **[li
 
 The interface is a model-maker's bench: the yard fills the screen, and a green cutting mat below it holds six steps in order.
 
-1. **Look:** twelve places to stand, a night-to-day slider, and our real photo laid over the model where we have one.
-2. **Dress:** 54 props as card cut-outs. Drag one up into the yard, or click it and then click a spot (Shift puts down several). *Clear our display* takes away what was really there.
+1. **Look:** a 24-hour clock with sunrise, noon, golden hour, sunset, dusk and night (or a whole day in 45 seconds), the house as it was for Halloween 2026 or as a clean slate, twelve places to stand, and our real photo laid over the model where we have one.
+2. **Dress:** 54 props as card cut-outs. Drag one up into the yard, or click it and then click a spot (Shift puts down several). Start from our display or a clean slate, and put away any part of our display on its own.
 3. **Pose:** pick a body, then a preset, or bend it joint by joint.
 4. **Light:** twelve looks as a gel swatch book, a short set of adjustments, and 14 lamps and effects to plant.
 5. **Show:** looks saved as cues on a ruler, each card as wide as it is long in seconds. They play in a loop.
@@ -20,10 +20,10 @@ A selected piece wears a paper tag with its tools and settings. **Workshop** ope
   - **Editing:** W/E/R switch between move, turn and resize; D copies, G sets it down, Del removes, ⌘Z undoes.
   - **Posing:** the skeleton, skeleton hound, giant spider, bone serpent and lawn tentacles are rigged. Use the pose presets (crawl, emerging from grave, kneel in prayer, sit, zombie, wave, dance; sit and howl for the hound; rear up and pounce for the spider; coil and S-curve for the chains), or press *Bend joints* and turn any joint.
   - **Lights:** spotlight, floodlight, uplight, searchlight with a visible beam, orb, tiki torch, strobe and colour wash, each with colour, brightness, cone, soft edge and shadows, plus flicker, pulse, strobe, hue-cycle and sweep effects. Lightning storm and ground fog are there too.
-  - **Originals:** hide groups of the original display (skeletons, girls, staves, cairn, horned figure, porch props, red lights) to replace them.
+  - **Clean slate:** puts away everything that only comes out for Halloween (skeletons, girls, staves, altar, horned figure and candles, wreaths and horns, red lights). The porch chairs, star lanterns and hanging baskets stay, and so does anything you placed.
   - **Saving:** layouts autosave in the browser and can be saved to or loaded from a JSON file. The shared link has the whole design compressed into it.
 - **Stage lighting** (`stage.js`): twelve looks (Our yard, Hellmouth, Heartbeat, Blacklight coven, Candles only, Blue moon, Swamp, Thunderstorm, Strobe, Failing power, Sirens, Dead carnival), saved as cues with hold and fade times. Keys 1–9 fire cues (or the first nine looks), including while walking; B is blackout. The workshop opens eight fixture groups, each with two colours, level, speed and an effect: flicker, breathe, heartbeat, strobe, chase, alternate, colour cycle, failing power, lightning or sweep. Flashing stays under 3 a second unless you switch on fast strobe, which resets on reload, and it softens if the device asks for reduced motion. Shared links and saved files carry the lighting too.
-- `materials.js` holds the photoscanned materials and the baked-light shader, `tex/` the textures, `house.glb` the house, lot, street and tree, `models.glb` the scanned chairs, shrubs and covered car, and `display.glb` the 2026 display with twelve posed skeletons, ten of them kneeling at the stone altar.
+- `materials.js` holds the photoscanned materials and the baked-light shader, `tex/` the textures, `house.glb` the house, lot and street, `models.glb` the scanned chairs, shrubs and covered car, and `display.glb` the 2026 display with twelve posed skeletons, ten of them kneeling at the stone altar.
 - `src/exterior/`: the photoreal exterior. `house.py` and `yard.py` build it board by board (`geo.py` is the kit), `display.py` places and poses the display, `scene.py` renders it in Cycles, `bake.py` bakes the light and exports. Paths point at the build machine's folders; change them at the top of each file.
 - `src/*.py`: the props (`props_hq.py`), and the November version of the scene (`build_scene.py`, `blend/helloween.blend`).
 - `renders/`, `photos/`: Cycles renders and the photos they were matched to.
@@ -31,6 +31,10 @@ A selected piece wears a paper tag with its tools and settings. **Workshop** ope
 ### How the light works
 
 The page can't bounce light in real time, so the bounce is calculated ahead (`bake.py`) and stored at every vertex as three separate layers: red floodlight bounce, lamps and lit rooms, and open sky. The shader multiplies each layer by its own live colour. It's the difference between a finished mixdown and keeping the stems: the balance can still change afterwards. The floodlights' direct beams and shadows are live.
+
+Every vertex also carries a second set of the lamp and sky layers, baked with the Halloween display gone, so the clean slate has no candlelight or altar shadow left behind.
+
+`sun.js` works out where the sun is for any time on October 31. The front of the house faces east-southeast, so the porch gets the sunrise and the sun sets behind the house. Sky, sunlight, shadows, exposure and the street lamps all follow the clock.
 
 ### Interior
 

@@ -232,8 +232,8 @@ def build():
     shingles(RF, (x0, -ov, ze), (x1, -ov, ze), (x1, HD / 2, zr), (x0, HD / 2, zr)); shingles(RF, (x1, HD + ov, ze), (x0, HD + ov, ze), (x0, HD / 2, zr), (x1, HD / 2, zr))
     for s in (-1, 1): RF.beam("shingle_edge", (x0, HD / 2 + s * .07, zr + .012), (x1, HD / 2 + s * .07, zr + .012), .16, .02, (0, s * math.sin(PITCH), math.cos(PITCH)), .6)
     CH = Part("Chimneys")
-    for cx, cy in ((-4.6, 3.2), (4.1, 6.8)):
-        zb = ridge() - abs(cy - HD / 2) * math.tan(PITCH) - .5; zt = 12.15
+    for cx, cy in ((-4.9, HD / 2 + .3), (3.7, HD / 2 + .3)):              # both rise just behind the ridge, about a metre proud of it
+        zb = ridge() - abs(cy - HD / 2) * math.tan(PITCH) - .5; zt = ridge() + .85
         CH.box("brick", (cx, cy, (zb + zt) / 2), (.62, .9, zt - zb), None, .3)
         for i, (g, h) in enumerate(((.05, .07), (.09, .07), (.05, .14))): CH.box("brick", (cx, cy, zt + .035 + [0, .07, .175][i]), (.62 + 2 * g, .9 + 2 * g, h), None, .3)
         CH.box("concrete", (cx, cy, zt + .27), (.74, 1.02, .05), None, .3, .012)

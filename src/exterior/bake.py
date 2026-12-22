@@ -42,19 +42,28 @@ w = bpy.data.worlds.new("k"); s.world = w; w.use_nodes = True; bg = w.node_tree.
 bg.inputs[1].default_value = 0; emit(False); SC.lights(1, 0, 0, 0); red = run("red", False, 40)[:, 0]; clear()
 emit(True); SC.lights(0, 1, 0, 0); warm = run("warm", True, 40); clear()
 emit(False); bg.inputs[0].default_value = (1, 1, 1, 1); bg.inputs[1].default_value = 1; sky = run("sky", True, 32).mean(1)
-warm = warm @ np.array((.45, .45, .1))
+# ---------------------------------------------------------------- the same house with nothing out for Halloween (candles, altar, figures and wreaths gone)
+DECOR = [o for o in O["bits"] if not o.name.startswith(("Star_Lantern", "Hanging_Baskets"))] + [o for o in O["yard"] if o.name == "Red_Fixtures"]
+for o in bpy.data.objects:
+    if o.type == "MESH" and o is not pr and (o not in still or o in DECOR): o.hide_render = True
+log("hidden", sum(o.hide_render for o in bpy.data.objects))
+emit(False); sky2 = run("sky_clean", True, 32).mean(1); bg.inputs[1].default_value = 0; emit(True); SC.lights(0, 1, 0, 0)
+for o in [o for o in s.objects if o.type == "LIGHT" and o.name in ("Warm_0", "Warm_1", "Warm_2")]: bpy.data.objects.remove(o)
+warm2 = run("warm_clean", True, 40); clear()
+for o in bpy.data.objects: o.hide_render = False
+warm = warm @ np.array((.45, .45, .1)); warm2 = warm2 @ np.array((.45, .45, .1))
 R = dict(red=float(np.quantile(red, .997)), warm=float(np.quantile(warm, .985)), sky=1.0)                # range of each channel
-enc = np.stack([np.sqrt(np.clip(red / R["red"], 0, 1)), np.sqrt(np.clip(warm / R["warm"], 0, 1)), np.sqrt(np.clip(sky, 0, 1))], 1).astype(np.float32); np.savez(f"{OUT}/bake.npz", enc=enc)
+enc = np.stack([np.sqrt(np.clip(red / R["red"], 0, 1)), np.sqrt(np.clip(warm / R["warm"], 0, 1)), np.sqrt(np.clip(sky, 0, 1))], 1).astype(np.float32); enc2 = np.stack([np.zeros(len(warm2)), np.sqrt(np.clip(warm2 / R["warm"], 0, 1)), np.sqrt(np.clip(sky2, 0, 1))], 1).astype(np.float32); np.savez(f"{OUT}/bake.npz", enc=enc, enc2=enc2)
 bpy.data.objects.remove(pr); json.dump(R, open(f"{OUT}/light.json", "w")); log("ranges", R)
 for o, ix in zip(still, idx):
     if o.data.users > 1: o.data = o.data.copy()
-    ca = o.data.color_attributes.new("Col", "BYTE_COLOR", "CORNER"); q = np.ones((len(ix), 4), np.float32); q[:, :3] = enc[ix]; ca.data.foreach_set("color_srgb", q.ravel()); o.data.color_attributes.active_color = ca; o.data.color_attributes.render_color_index = 0
+    ca = o.data.color_attributes.new("Col", "BYTE_COLOR", "CORNER"); q = np.ones((len(ix), 4), np.float32); q[:, :3] = enc[ix]; ca.data.foreach_set("color_srgb", q.ravel()); cb = o.data.color_attributes.new("Clean", "BYTE_COLOR", "CORNER"); q = np.ones((len(ix), 4), np.float32); q[:, :3] = enc2[ix]; cb.data.foreach_set("color_srgb", q.ravel()); ca = o.data.color_attributes["Col"]; o.data.color_attributes.active_color = ca; o.data.color_attributes.render_color_index = 0
 
 
 def gltf(objs, path, **k):
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs: o.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_format="GLB", export_yup=True, export_apply=False, export_animations=False, export_draco_mesh_compression_enable=False, export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_tangents=False, **k)
+    bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_format="GLB", export_yup=True, export_apply=False, export_animations=False, export_draco_mesh_compression_enable=False, export_vertex_color="ACTIVE", export_all_vertex_colors=True, export_tangents=False, **k)
 def squash(src, dst, webp=True):
     if webp: subprocess.run([GT, "webp", src, src, "--quality", "82"], capture_output=True)
     r = subprocess.run([GT, "meshopt", src, dst, "--level", "medium", "--quantize-texcoord", "14", "--quantize-color", "8"], capture_output=True, text=True); log(dst, os.path.getsize(dst) // 1024 if os.path.exists(dst) else r.stderr[-500:], "KB")
@@ -73,8 +82,8 @@ def merge(objs, prefix, by_obj=False):
             if o.data.materials[i].name != "m_" + nm: o.data.materials.pop(index=i)
         o.name = f"{prefix}{nm}"; o.data.name = o.name; out.append(o)
     return out
-rooms = [o for o in O["house"] if o.name == "Room_Placeholder"]; rest = [o for o in O["house"] + O["yard"] if o.name != "Room_Placeholder"]
-A = merge(rooms, "Room_") + merge(rest, "S_") + merge(O["bits"], "", True)
+rooms = [o for o in O["house"] if o.name == "Room_Placeholder"]; rest = [o for o in O["house"] + O["yard"] if o.name not in ("Room_Placeholder", "Red_Fixtures")]; fix = [o for o in O["yard"] if o.name == "Red_Fixtures"]
+A = merge(rooms, "Room_") + merge(rest, "S_") + merge(fix, "", True) + merge(O["bits"], "", True)
 gltf(A, "/tmp/house_raw.glb", export_materials="EXPORT"); squash("/tmp/house_raw.glb", f"{OUT}/house.glb", False)
 gltf(O["models"], "/tmp/models_raw.glb", export_image_format="JPEG", export_jpeg_quality=92); squash("/tmp/models_raw.glb", f"{OUT}/models.glb")
 json.dump({"tris": {o.name: len(o.data.polygons) for o in A}}, open(f"{OUT}/info.json", "w")); log("done")

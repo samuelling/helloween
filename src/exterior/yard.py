@@ -95,23 +95,6 @@ def build(display=()):
         a = R2.uniform(0, 3.14); W, H = R2.uniform(.16, .3), R2.uniform(.05, .105); c, s = math.cos(a) * W, math.sin(a) * W; g = ground(x, y) - .008; l = R2.normal(0, .02, 2)
         GR.face("grass", [(x - c, y - s, g), (x + c, y + s, g), (x + c + l[0], y + s + l[1], g + H), (x - c + l[0], y - s + l[1], g + H)], [(0, .0), (1, .0), (1, .98), (0, .98)])
     parts = [G, S, LV, GR]
-    # ------------------------------------------------ street maple, upper left of the photo
-    TB, TL = Part("Tree_Bark"), Part("Tree_Leaves"); tips = []
-    def grow(p, d, L, r, lev):
-        n = max(3, int(L / (.35 if lev < 3 else .25))); pts, rad = [p], [r]; d = d / np.linalg.norm(d)
-        for i in range(n): d = d + R2.normal(0, .09 + .05 * lev, 3) + A((0, 0, .035 if lev else 0)); d /= np.linalg.norm(d); p = p + d * L / n; pts.append(p); rad.append(max(.004, r * (1 - .62 * (i + 1) / n)))
-        TB.tube("bark", pts, r, [14, 9, 6, 4, 3][lev], rad)
-        if lev >= 3:
-            for q in pts[1:]: tips.append((q, d))
-        if lev < 4:
-            for i in range([6, 5, 4, 3][lev]):
-                t = R2.uniform(.45 if lev == 0 else .3, 1); j = min(n, max(1, int(t * n))); ax = R2.normal(size=3); ax -= d * (ax @ d); ax /= np.linalg.norm(ax); an = R2.uniform(.5, 1.0); nd = d * math.cos(an) + ax * math.sin(an)
-                if lev == 0: nd[2] = abs(nd[2]) * .6 + .3
-                grow(pts[j], nd, L * R2.uniform(.52, .75), rad[j] * .72, lev + 1)
-    b = A((-9.6 + 3.1, -10.3, h(-6.5, -10.3) - .15)); b = A((-6.75, -10.35, h(-6.75, -10.35) - .1)); TB.tube("bark", [b, b + (0, 0, .12), b + (0, 0, .4)], .4, 16, [.42, .33, .27]); grow(b + (0, 0, .38), A((.05, .06, 1.0)), 5.4, .27, 0)
-    for q, d in tips:
-        for k in range(R2.integers(4, 8)): v = R2.normal(size=3); v[2] = -abs(v[2]) * .6; p = q + v * .16; leaf(TL, "leaf", p, R2.normal(size=3) + A((0, 0, .8)), R2.uniform(.09, .15), False)
-    parts += [TB, TL]
     # ------------------------------------------------ poles and sagging wires
     U = Part("Utility"); py = -10.45
     for x in (-17.5, 15.5): g = h(x, py); U.tube("pole", [(x, py, g - .3), (x, py, g + 5), (x + .05, py, g + 9.6)], .15, 14, [.16, .14, .11]); U.box("pole", (x + .05, py, g + 9.1), (.1, 2.1, .1), None, .5); [U.lathe("iron", (x + .05, py + o, g + 9.15), [(.02, 0), (.045, .03), (.045, .07), (.03, .1), (.04, .13), (.001, .15)], 12) for o in (-.95, -.5, .5, .95)]; U.lathe("steel", (x + .05, py + .28, g + 7.6), [(.001, 0), (.2, .0), (.2, .8), (.001, .84)], 20) if x > 0 else 0
@@ -147,10 +130,6 @@ def build(display=()):
     HS.shingles(NRf, (nx0 - o, ny1 + .3, ze), (nx0 - o, ny0 - .4, ze), (mid, ny0 - .4, rg + .12), (mid, ny1 + .3, rg + .12), 1.2); HS.shingles(NRf, (nx1 + o, ny0 - .4, ze), (nx1 + o, ny1 + .3, ze), (mid, ny1 + .3, rg + .12), (mid, ny0 - .4, rg + .12), 1.2)
     for s, e in ((-1, nx0 - o), (1, nx1 + o)): up = A((s * math.sin(pt), 0, math.cos(pt))); NT.beam("nb_trim", A((e, ny0 - .36, ze)) - up * .12, A((mid, ny0 - .36, rg + .12)) - up * .12, .04, .22, up, 1, .005); NT.beam("nb_trim", A((e, ny0 - .02, ze)) - up * .2, A((mid, ny0 - .02, rg + .12)) - up * .2, .04, .26, up, 1, .005)
     NT.box("nb_trim", (nx0 - o + .02, (ny0 + ny1) / 2, ze - .08), (.04, ny1 - ny0 + .6, .2), None, 1); parts += [NW, NT, NG, NR, NRf]
-    # simple garage behind the drive
-    GA = Part("Garage"); f = Face((0, 6.6, 0), (1, 0, 0), (0, -1, 0)); a, b = -15.6, -9.2; z0 = 0; cm = (a + b) / 2; HS.siding(GA, f, a, b, .1, 4.5, [(-14.6, -10.2, 0, 2.35)], lambda v: (a, b) if v < 2.8 else (a + (v - 2.8) * 1.85, b - (v - 2.8) * 1.85), "nb_siding2", .125, .9)
-    for i in range(4): f.box(GA, "nb_trim", -14.5, -10.3, .1 + i * .56, .1 + i * .56 + .545, -.06, -.02, .8, .012)
-    GA.quad("nb_siding2", (b, 6.6, 0), (b, 12.3, 0), (b, 12.3, 2.8), (b, 6.6, 2.8), 1); GA.quad("nb_siding2", (a, 12.3, 0), (a, 6.6, 0), (a, 6.6, 2.8), (a, 12.3, 2.8), 1); HS.shingles(GA, (a - .3, 12.6, 2.72), (a - .3, 6.3, 2.72), (cm, 6.3, 4.6), (cm, 12.6, 4.6), 1.2); HS.shingles(GA, (b + .3, 6.3, 2.72), (b + .3, 12.6, 2.72), (cm, 12.6, 4.6), (cm, 6.3, 4.6), 1.2); parts.append(GA)
     # ------------------------------------------------ the red floodlights themselves
     FL = Part("Red_Fixtures"); sp = [(x, -7.9, (-3.3, -5.3, .4), .055) for x in (-5.7, -4.5, -3.3, -2.1, -.9)] + [(-3.4, -8.02, (-3.2, 0, 4), .085), (2.95, -8.02, (2.6, 0, 4), .085)] + [(x, y, (x, y + .22, 3), .036) for x, y in ((-5.8, -4.85), (-3.95, -3.55), (-1.5, -3.7), (-.75, -6.25), (-3.3, -3.85), (-4.5, -4.0), (-2.1, -4.0))]
     for x, y, t, r in sp:

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 
 export async function addNeighborhood(scene) {
-  const data = await fetch('geo/neighborhood.json?v=20').then(r => r.json());
+  const data = await fetch('geo/neighborhood.json?v=23').then(r => r.json());
   const group = new THREE.Group(); group.name = 'Neighborhood';
   const tex = await new THREE.TextureLoader().loadAsync(data.aerial.file);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -42,6 +42,14 @@ export async function addNeighborhood(scene) {
   const ground = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 }));
   ground.name = 'Terrain'; ground.receiveShadow = true;
   group.add(ground);
+  // a copy of the lot's ground a little lower down, so hairline gaps in the detailed yard show asphalt, not sky
+  const lotIdx = [];
+  for (let j = 0; j < T.ny - 1; j++) for (let i = 0; i < T.nx - 1; i++) {
+    const X = T.x0 + (i + .5) * T.step, Y = T.y0 + (j + .5) * T.step;
+    if (X < LOT[0] - 3 || X > LOT[1] + 3 || Y < LOT[2] - 3 || Y > LOT[3] + 3) continue;
+    const a = j * T.nx + i, b = a + 1, c = a + T.nx, d = c + 1; lotIdx.push(a, b, c, b, d, c);
+  }
+  const ug = tg.clone(); ug.setIndex(lotIdx); const under = new THREE.Mesh(ug, ground.material); under.name = 'Underlay'; under.position.y = -.3; under.receiveShadow = true; under.raycast = () => {}; group.add(under);
 
   // ---------------------------------------------------------------- buildings
   const winTex = windowTexture();
@@ -100,7 +108,7 @@ export async function addNeighborhood(scene) {
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8),
       new THREE.MeshStandardMaterial({ color: 0x222222, emissive: 0xffa95a, emissiveIntensity: 9 }));
     bulb.position.set(X, h + 6.5, -Y); bulb.userData.nightGlow = 9; group.add(bulb);
-    const l = new THREE.PointLight(0xffa95a, 55, 30, 2); l.position.set(X, h + 6.3, -Y); group.add(l);
+    const l = new THREE.PointLight(0xffa95a, 55, 30, 2); l.position.set(X, h + 6.3, -Y); l.userData.nightLight = 55; group.add(l);
   }
 
   scene.add(group);

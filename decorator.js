@@ -26,9 +26,12 @@ export const LIGHTS = {
 };
 export const EFFECTS = ['steady', 'flicker', 'pulse', 'strobe', 'cycle', 'sweep'];
 const ORIGINAL_GROUPS = {
-  'Skeletons': /^(Porch_)?Skeleton_/, 'Girls': /^Girl_/, 'Antler staves': /^Stave_/, 'Cairn': /^Cairn_/,
-  'Horned figure + candles': /^(Horned_Figure|Oryx|LED_Candle|Candle)/, 'Porch props': /^(Rocking_Chair|Wreath|Ram_Horns|Star_Lantern|Hanging_Baskets)/,
+  'Skeletons': /^(Porch_)?Skeleton_/, 'Girls': /^Girl_/, 'Antler staves': /^Stave_/, 'Stone altar': /^Cairn_/,
+  'Horned figure and candles': /^(Horned_Figure|Oryx|LED_Candle|Candle)/, 'Wreaths and horns': /^(Wreath|Ram_Horns)/,
+  'Porch chairs, stars and baskets': /^(Rocking_Chair|Star_Lantern|Hanging_Baskets)/,
 };
+const EVERYDAY = 'Porch chairs, stars and baskets';        // stays out all year, so a clean slate keeps it
+const OLD_NAMES = { 'Cairn': ['Stone altar'], 'Horned figure + candles': ['Horned figure and candles'], 'Porch props': ['Wreaths and horns', EVERYDAY] };
 
 export function initDecorator(ctx) {
   const emit = () => ctx.onChange?.(), say = t => ctx.say?.(t);
@@ -463,19 +466,21 @@ export function initDecorator(ctx) {
 
   // ------------------------------------------------------------------ originals on/off
   const hiddenGroups = new Set();
+  const lampsNamed = re => (ctx.lights || []).filter(l => re.test(l.userData.name || ''));
   function setOriginal(group, show) {
-    const re = ORIGINAL_GROUPS[group];
-    house.traverse(o => { if (re.test(o.name)) o.visible = show; });
-    dispatchEvent(new Event('helloween:relight'));
     if (show) hiddenGroups.delete(group); else hiddenGroups.add(group);
-  }
-  function setRedLights(show) {
-    for (const l of redLights) l.visible = show;
+    if (group === 'Red lights') { for (const l of redLights) l.visible = show; house.traverse(o => { if (/^Red_Fixtures/.test(o.name)) o.visible = show; }); }
+    else { const re = ORIGINAL_GROUPS[group]; house.traverse(o => { if (re.test(o.name)) o.visible = show; }); }
+    if (group === 'Horned figure and candles') lampsNamed(/^Candle_/).forEach(l => { l.visible = show; });
+    if (group === EVERYDAY) lampsNamed(/^Star_/).forEach(l => { l.visible = show; });
+    scene.userData.clean = hiddenGroups.has('Stone altar') && hiddenGroups.has('Horned figure and candles');
     dispatchEvent(new Event('helloween:relight'));
-    if (show) hiddenGroups.delete('Red lights'); else hiddenGroups.add('Red lights');
   }
-  const ORIGINALS = [...Object.keys(ORIGINAL_GROUPS), 'Red lights'];
-  function showOriginal(g, on) { g === 'Red lights' ? setRedLights(on) : setOriginal(g, on); commit(); emit(); }
+  const ORIGINALS = [...Object.keys(ORIGINAL_GROUPS), 'Red lights'], SEASONAL = ORIGINALS.filter(g => g !== EVERYDAY);
+  function showOriginal(g, on) { setOriginal(g, on); commit(); emit(); }
+  /** clean slate: put away everything that only comes out for Halloween, or bring it all back */
+  function cleanSlate(on) { for (const g of SEASONAL) setOriginal(g, !on); commit(); emit(); }
+  const isClean = () => SEASONAL.every(g => hiddenGroups.has(g));
 
   // ------------------------------------------------------------------ serialize / undo / share
   const r4 = v => +v.toFixed(4);
@@ -510,7 +515,7 @@ export function initDecorator(ctx) {
     return o;
   }
   function serialize(withStage = false) {        // lighting travels with files and links, but isn't part of undo
-    return { v: 1, items: decor.children.map(serializeItem), hidden: [...hiddenGroups], ...(withStage ? { stage: ctx.stage?.serialize() } : {}) };
+    return { v: 1, items: decor.children.map(serializeItem), hidden: [...hiddenGroups], ...(withStage ? { stage: ctx.stage?.serialize(), hour: Math.round(ctx.getHour() * 100) / 100 } : {}) };
   }
   let building = false;
   async function load(state) {
@@ -519,10 +524,8 @@ export function initDecorator(ctx) {
     for (const o of [...decor.children]) { disposeLights(o); o.removeFromParent(); }
     const objs = await Promise.all((state.items || []).map(buildItem));
     objs.forEach(o => o && decor.add(o));
-    for (const g of [...Object.keys(ORIGINAL_GROUPS), 'Red lights']) {
-      const show = !(state.hidden || []).includes(g);
-      g === 'Red lights' ? setRedLights(show) : setOriginal(g, show);
-    }
+    const away = new Set((state.hidden || []).flatMap(g => OLD_NAMES[g] || [g]));
+    for (const g of ORIGINALS) if (away.has(g) === !hiddenGroups.has(g)) setOriginal(g, !away.has(g));
     building = false; emit();
   }
   function commit() {
@@ -556,7 +559,7 @@ export function initDecorator(ctx) {
   }
   async function importFile(f) {
     let st; try { st = JSON.parse(await f.text()); if (!st || !Array.isArray(st.items)) throw 0; } catch (e) { say("That isn't a Helloween yard file. Look for one named helloween-layout.json."); return; }
-    await load(st); ctx.stage?.load(st.stage); commit(); say('Yard opened.');
+    await load(st); ctx.stage?.load(st.stage); if (+st.hour >= 0) ctx.setHour(+st.hour % 24); commit(); say('Yard opened.');
   }
   const shareUrl = async () => location.origin + location.pathname + '#d=' + await toB64(JSON.stringify(serialize(true)));
 
@@ -652,14 +655,14 @@ export function initDecorator(ctx) {
     const m = location.hash.match(/#d=([\w-]+)/);
     if (m) { try { state = JSON.parse(await fromB64(m[1])); } catch (e) { console.warn('bad share link', e); } }
     if (!state) { try { state = JSON.parse(localStorage.getItem('helloween-layout') || 'null'); } catch (e) {} }
-    if (state) { await load(state); if (state.stage) ctx.stage?.load(state.stage); }
+    if (state) { await load(state); if (state.stage) ctx.stage?.load(state.stage); if (+state.hour >= 0) ctx.setHour(+state.hour % 24); }
     commit();
   })();
 
   const info = o => ({ uid: o.userData.uid, kind: o.userData.kind, id: o.userData.id || o.userData.lkind, rig: !!o.userData.rig,
     name: o.userData.kind === 'prop' ? catalog[o.userData.id].name : LIGHTS[o.userData.lkind].name });
   return { update, ready, setDecorating, decor, catalog, startPlace, cancelPlace, aim, place, select, setMode, setProp, action, clear, exportFile, importFile, shareUrl,
-    undo: doUndo, redo: doRedo, commit, ORIGINALS, showOriginal, isShown: g => !hiddenGroups.has(g),
+    undo: doUndo, redo: doRedo, commit, ORIGINALS, showOriginal, cleanSlate, isClean, isShown: g => !hiddenGroups.has(g),
     busy: () => decor.children.length > 0 || !!ghost || !!selected,
     items: () => decor.children.map(info), pickItem: id => select(decor.children.find(o => o.userData.uid === id) || null),
     presets: () => (selected?.userData.rig ? presetsFor(catalog[selected.userData.id].rig) : []), setPreset: n => selected?.userData.rig && setPreset(selected, n),

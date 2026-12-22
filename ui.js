@@ -2,8 +2,9 @@
 // selected, and a workshop with every control. All drawing of controls happens here; app.js, decorator.js and
 // stage.js do the work and call refresh() when something changes.
 import * as THREE from 'three';
-import { LIGHTS, EFFECTS } from './decorator.js?v=22';
-import { LOOKS, GROUPS, FX } from './stage.js?v=22';
+import { LIGHTS, EFFECTS } from './decorator.js?v=23';
+import { LOOKS, GROUPS, FX } from './stage.js?v=23';
+import { TIMES, SUNRISE, SUNSET, clock } from './sun.js?v=23';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -58,6 +59,9 @@ export function initUI(ctx) {
   const cut = (k, cls = '') => { const p = catalog[k] || LIGHTS[k]; return `<button class="cut ${cls}" data-k="${k}" aria-pressed="${deco.placing === k}" title="${esc(p.desc || p.name)}">${catalog[k] ? `<img src="props/cut/${k}.webp?v=22" alt="" loading="lazy" draggable="false">` : lampArt(k)}<span>${esc(p.name)}</span></button>`; };
   const band = l => { const s = [l.wash, l.ups, l.strobe.l > .05 ? l.strobe : l.stakes].map(c => `#${new THREE.Color(c.c).lerp(new THREE.Color('#0c1614'), 1 - Math.min(1, .25 + c.l * .75) * (c.l > .05 ? 1 : 0)).getHexString()}`); return `linear-gradient(${s[0]} 0 46%, ${s[1]} 46% 74%, ${s[2]} 74%)`; };
 
+  const houseButtons = () => { const c = deco.isClean(); return btn('slate', 'Halloween 2026', { v: 0, on: deco.ORIGINALS.every(deco.isShown), press: 1 }) + btn('slate', 'Clean slate', { v: 1, on: c, press: 1 }); };
+  /** the clock slider, with the night shaded and the sun's hours left clear */
+  const dayRule = () => `<div class="day" style="--up:${(SUNRISE / 24 * 100).toFixed(1)}%;--down:${(SUNSET / 24 * 100).toFixed(1)}%"><input type="range" data-set="view:hour" min="0" max="23.95" step=".05" value="${set.hour}" aria-label="Time of day" aria-valuetext="${clock(set.hour)}"></div>`;
   /** repaint a box without losing scroll, focus or half-typed text */
   function paint(box, html) {
     const f = document.activeElement, inside = box.contains(f);
@@ -72,11 +76,13 @@ export function initUI(ctx) {
 
   // ------------------------------------------------------------------ the six steps
   const draw = {
-    look: () => `<section style="width:232px"><h3>Time of night</h3>${range('view:day', 'Night to day', set.day, 0, 1, .01)}${check('view:photo', 'Real photo', set.photo, !ctx.hasPhoto(ctx.current))}
-        <p class="fine">${ctx.hasPhoto(ctx.current) ? 'Lays our photo over the model, taken from this same spot.' : 'We have no photo from this spot. Try the first view.'}</p></section>
-      <section><h3>Stand here</h3><div class="row top">${cameras.map(c => `<button class="print" data-act="view" data-v="${c.name}" aria-pressed="${ctx.current === c}"><img src="prints/${c.name}.webp?v=22" alt="" loading="lazy">${esc(VIEWS[c.name] || c.name.replace(/_/g, ' '))}</button>`).join('')}</div></section>`,
-    dress: () => CATS.map(c => `<section data-cat="${c}"><h3>${c}</h3><div class="row">${Object.keys(catalog).filter(k => catalog[k].cat === c).map(k => cut(k)).join('')}</div></section>`).join('') +
-      `<section style="width:330px"><h3>Clear our display</h3><p class="fine" style="margin-bottom:8px">Take away what was really there to make room.</p><div class="btns">${deco.ORIGINALS.map(g => btn('original', g, { v: g, on: deco.isShown(g), press: 1 })).join('')}</div></section>`,
+    look: () => `<section style="width:372px"><h3>Time of day, <span id="clock">${clock(set.hour)}</span></h3>${dayRule()}
+        <div class="btns">${TIMES.map(([n, h]) => btn('time', n, { v: h, on: Math.abs(set.hour - h) < .06 && !set.rolling, press: 1 })).join('')}${btn('roll', set.rolling ? 'Stop the clock' : 'Run a whole day', { on: set.rolling })}</div></section>
+      <section style="width:250px"><h3>The house</h3><div class="btns">${houseButtons()}</div><p class="fine" style="margin:7px 0 4px">${deco.isClean() ? 'Nothing out for Halloween. Pieces you placed yourself stay put.' : 'Everything we had out this year.'}</p>
+        ${check('view:photo', 'Real photo', set.photo, !ctx.hasPhoto(ctx.current))}</section>
+      <section><h3>Stand here</h3><div class="row top">${cameras.map(c => `<button class="print" data-act="view" data-v="${c.name}" aria-pressed="${ctx.current === c}"><img src="prints/${c.name}.webp?v=23" alt="" loading="lazy">${esc(VIEWS[c.name] || c.name.replace(/_/g, ' '))}</button>`).join('')}</div></section>`,
+    dress: () => `<section style="width:190px"><h3>Start from</h3><div class="btns">${houseButtons()}</div></section>` + CATS.map(c => `<section data-cat="${c}"><h3>${c}</h3><div class="row">${Object.keys(catalog).filter(k => catalog[k].cat === c).map(k => cut(k)).join('')}</div></section>`).join('') +
+      `<section style="width:400px"><h3>Our display, piece by piece</h3><p class="fine" style="margin-bottom:8px">Click to put a part away or bring it back.</p><div class="btns">${deco.ORIGINALS.map(g => btn('original', g, { v: g, on: deco.isShown(g), press: 1 })).join('')}</div></section>`,
     pose: () => {
       const bodies = deco.items().filter(i => i.rig), s = deco.selectedInfo;
       if (!bodies.length) return `<section><h3>Nothing here bends yet</h3><p class="fine">These can. Put one in the yard first.</p><div class="row">${Object.keys(catalog).filter(k => catalog[k].rig).map(k => cut(k, 'mini')).join('')}</div></section>`;
@@ -113,7 +119,7 @@ export function initUI(ctx) {
     let html = esc(touch ? STEPS[i][2].replace('scroll or pinch', 'pinch').replace('click it and then click a spot', 'tap it and then tap a spot') : STEPS[i][2]);
     if (deco.placing) html = `In hand: ${esc(deco.placingName)}. ${touch ? 'Tap a spot in the yard.' : 'Click a spot in the yard. Hold Shift to put down several.'}`;
     else if ((step === 'light' || step === 'show') && stage.flashy) html = `<span class="warn">This look flashes. ${stage.reduce ? 'Your device asks for less motion, so it is softened.' : stage.fast ? 'Fast strobe is on.' : 'Flashes stay under three a second.'}</span>`;
-    const jump = step === 'dress' && !deco.placing ? `<div class="jump" data-scroll="jump">${CATS.map(c => `<button data-act="jump" data-v="${c}">${c}</button>`).join('')}<button data-act="jump" data-v="">Clear our display</button></div>` : '';
+    const jump = step === 'dress' && !deco.placing ? `<div class="jump" data-scroll="jump">${CATS.map(c => `<button data-act="jump" data-v="${c}">${c}</button>`).join('')}<button data-act="jump" data-v="">Our display</button></div>` : '';
     paint(note, `<p ${jump ? 'style="flex:0 1 auto"' : ''}>${html}</p>${jump}${jump ? '<span style="flex:1"></span>' : ''}${deco.placing ? btn('drop', 'Put it back') : nx ? btn('step', `Next: ${nx[1]}`, { v: nx[0], cls: 'small' }) : ''}`);
     markJump();
   }
@@ -122,6 +128,7 @@ export function initUI(ctx) {
     // the tray of props is big, so once it's down only the pressed states change
     if (step === 'dress' && drawn === 'dress') {
       work.querySelectorAll('[data-k]').forEach(b => b.setAttribute('aria-pressed', deco.placing === b.dataset.k));
+      work.querySelectorAll('[data-act=slate]').forEach(b => { const on = +b.dataset.v ? deco.isClean() : deco.ORIGINALS.every(deco.isShown); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
       work.querySelectorAll('[data-act=original]').forEach(b => { const on = deco.isShown(b.dataset.v); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
       return;
     }
@@ -129,7 +136,7 @@ export function initUI(ctx) {
   }
   function markJump() {
     if (step !== 'dress') return; const x = work.scrollLeft + 60; let cur = null;
-    work.querySelectorAll('section').forEach(s => { if (s.offsetLeft - work.offsetLeft <= x) cur = s.dataset.cat || ''; });
+    work.querySelectorAll('section').forEach(s => { if (s.offsetLeft - work.offsetLeft <= x) cur = s.dataset.cat ?? (s === work.firstElementChild ? CATS[0] : ''); });
     note.querySelectorAll('.jump button').forEach(b => b.classList.toggle('on', b.dataset.v === cur));
   }
   work.addEventListener('scroll', markJump, { passive: true });
@@ -149,13 +156,13 @@ export function initUI(ctx) {
     shopEl.hidden = !shop; if (!shop) return;
     const l = stage.look, items = deco.items(), s = deco.selectedInfo;
     paint(shopEl, `<header><h2>Workshop</h2>${btn('shop', 'Close')}</header><p class="fine">Every control in one place.</p>
-      <section><h3>Picture</h3>${range('view:day', 'Night to day', set.day, 0, 1, .01)}${range('view:power', 'Lamp power', set.power, 0, 3, .01)}${range('view:bloom', 'Glow', set.bloom, 0, 2, .01)}${range('view:exposure', 'Exposure', set.exposure, .4, 6, .01)}${range('q:haze', 'Haze', l.haze, 0, 1, .01)}<div class="btns" style="margin-top:6px">${btn('viewreset', 'Reset the picture')}</div></section>
+      <section><h3>Picture</h3>${range('view:hour', 'Time of day', set.hour, 0, 23.95, .05)}${range('view:power', 'Lamp power', set.power, 0, 3, .01)}${range('view:bloom', 'Glow', set.bloom, 0, 2, .01)}${range('view:exposure', 'Exposure', set.exposure, .4, 6, .01)}${range('q:haze', 'Haze', l.haze, 0, 1, .01)}<div class="btns" style="margin-top:6px">${btn('viewreset', 'Reset the picture')}</div></section>
       <section><h3>Fixtures</h3><p class="fine">The second colour is used by chase, alternate and breathe.</p>${Object.entries(GROUPS).map(([g, i]) => `<div class="fix"><b title="${esc(i.hint)}">${i.name}</b><input type="color" data-set="g:${g}:c" value="${l[g].c}" aria-label="${i.name} colour"><input type="color" data-set="g:${g}:c2" value="${l[g].c2}" aria-label="${i.name} second colour"><select data-set="g:${g}:fx" aria-label="${i.name} movement">${Object.entries(FX).map(([k, n]) => `<option value="${k}" ${l[g].fx === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
         <div class="ends">Level<input type="range" data-set="g:${g}:l" min="0" max="3" step=".02" value="${l[g].l}" aria-label="${i.name} level">Speed<input type="range" data-set="g:${g}:s" min=".2" max="3" step=".05" value="${l[g].s}" aria-label="${i.name} speed"></div></div>`).join('')}
         <label class="check"><input type="checkbox" data-set="fast:on" ${stage.fast ? 'checked' : ''}><span>Allow fast strobe, up to 12 a second<br><span class="fine">Can trigger seizures in photosensitive people. Turns itself off when the page reloads.</span></span></label></section>
       ${s?.rig ? `<section><h3>Joints of the ${esc(s.name.toLowerCase())}</h3><div class="btns">${deco.joints().map(j => btn('joint', jointName(j), { v: j, on: deco.joint === j })).join('')}</div></section>` : ''}
       <section><h3>Placed pieces</h3>${items.length ? items.map(i => `<div class="placed"><button data-act="pick" data-v="${i.uid}" class="${s?.uid === i.uid ? 'on' : ''}">${esc(i.name)}</button><button data-act="removeitem" data-v="${i.uid}" aria-label="Remove ${esc(i.name)}">Remove</button></div>`).join('') : '<p class="fine">Nothing placed yet. Step 2 has the pieces.</p>'}</section>
-      <section><h3>Our 2026 display</h3>${deco.ORIGINALS.map(g => `<label class="check"><input type="checkbox" data-set="orig:${esc(g)}" ${deco.isShown(g) ? 'checked' : ''}>${g}</label>`).join('')}<div class="btns" style="margin-top:6px">${btn('origs', 'Hide all', { v: 0 })}${btn('origs', 'Show all', { v: 1 })}</div></section>
+      <section><h3>Our 2026 display</h3>${deco.ORIGINALS.map(g => `<label class="check"><input type="checkbox" data-set="orig:${esc(g)}" ${deco.isShown(g) ? 'checked' : ''}>${g}</label>`).join('')}<div class="btns" style="margin-top:6px">${houseButtons()}</div></section>
       <section><h3>Keys</h3><dl><dt>W, E, R</dt><dd>Move, turn, resize</dd><dt>D</dt><dd>Copy the piece</dd><dt>G</dt><dd>Set it down</dd><dt>Delete</dt><dd>Remove it</dd><dt>Esc</dt><dd>Let go</dd><dt>Ctrl or ⌘ + Z</dt><dd>Undo, with Shift to redo</dd><dt>1 to 9</dt><dd>Your cues, or the first nine looks</dd><dt>B</dt><dd>Blackout</dd><dt>Q</dt><dd>Stop walking</dd><dt>F</dt><dd>Flashlight while walking</dd></dl></section>`);
   }
 
@@ -181,14 +188,15 @@ export function initUI(ctx) {
     view: v => goTo(cameras.find(c => c.name === v)),
     jump: v => { const s = v ? work.querySelector(`[data-cat="${v}"]`) : work.lastElementChild; work.scrollTo({ left: s.offsetLeft - work.offsetLeft - 20, behavior: 'smooth' }); },
     drop: () => deco.cancelPlace(),
-    original: v => deco.showOriginal(v, !deco.isShown(v)), origs: v => deco.ORIGINALS.forEach(g => deco.isShown(g) !== !!+v && deco.showOriginal(g, !!+v)),
+    original: v => deco.showOriginal(v, !deco.isShown(v)), slate: v => { deco.cleanSlate(!!+v); if (!+v) deco.ORIGINALS.forEach(g => deco.isShown(g) || deco.showOriginal(g, true)); },
+    time: v => { set.hour = +v; set.rolling = false; relight(); refresh(); }, roll: () => { set.rolling = !set.rolling; relight(); refresh(); },
     pick: v => deco.pickItem(+v), removeitem: v => { deco.pickItem(+v); deco.action('del'); },
     preset: v => deco.setPreset(v), bend: () => deco.action('pose'), resetjoint: () => deco.action('resetjoint'), resetall: () => deco.action('resetall'), joint: v => deco.pickJoint(v),
     mode: v => deco.setMode(v), dup: () => deco.action('dup'), ground: () => deco.action('ground'), del: () => deco.action('del'),
     gel: v => stage.pickLook(v), black: () => stage.setBlack(!stage.black), thunder: () => stage.setThunder(!stage.thunder),
     play: () => (stage.playing >= 0 ? stage.show.stop() : stage.show.play()), sample: () => stage.show.sample(), addcue: () => { stage.show.add(); setTimeout(() => { work.scrollLeft = 1e5; }, 30); }, clearcues: () => { stage.show.clear(); say('Cues removed.'); },
     cue: v => stage.show.jump(+v), cueup: v => stage.show.move(+v, -1), cuedown: v => stage.show.move(+v, 1), cuedel: v => stage.show.remove(+v),
-    viewreset: () => { Object.assign(set, { day: 0, power: 1, bloom: .28, exposure: 2.2 }); relight(); refresh(); },
+    viewreset: () => { Object.assign(set, { hour: 20.5, rolling: false, power: 1, bloom: .28, exposure: 2.2 }); relight(); refresh(); },
     link: async () => { const url = await deco.shareUrl(); try { await navigator.clipboard.writeText(url); say('Link copied.'); } catch (e) { link = url; refresh(); await 0; setTimeout(() => $('linkOut')?.select()); say("This browser won't let us copy. The link is in the box, ready for you to copy."); } },
     snap: async () => { const blob = await ctx.snapshot(), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'helloween-yard.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); say('Picture saved.'); },
     export: () => { deco.exportFile(); say('Yard file saved.'); }, import: () => file.click(), clear: () => deco.clear(),
@@ -209,7 +217,7 @@ export function initUI(ctx) {
       if (d.cue) { if (done) { stage.show.edit(+d.i, d.cue, t.value); t.blur(); refresh(); } return; }
       if (!d.set) return;
       const [kind, a, b] = d.set.split(':'), v = t.type === 'checkbox' ? t.checked : t.type === 'range' ? +t.value : t.value;
-      if (kind === 'view') { set[a] = v; a === 'photo' ? ctx.updatePhoto() : relight(); }
+      if (kind === 'view') { set[a] = v; if (a === 'hour') { set.rolling = false; showClock(); } a === 'photo' ? ctx.updatePhoto() : relight(); }
       if (kind === 'q') stage.quick(a, v);
       if (kind === 'g') stage.set(a, b, v);
       if (kind === 'p') { deco.setProp(a, v); if (done) deco.commit(); }
@@ -252,6 +260,8 @@ export function initUI(ctx) {
 
   function say(t) { const s = $('say'); s.textContent = t; s.classList.add('up'); clearTimeout(sayTimer); sayTimer = setTimeout(() => s.classList.remove('up'), Math.max(2600, t.length * 65)); }
 
+  function showClock() { const c = $('clock'); if (c) c.textContent = clock(set.hour); }
+
   // ------------------------------------------------------------------ every frame: the tag's string, the show's playhead
   const p = new THREE.Vector3(), path = $('string').firstElementChild;
   function update() {
@@ -261,14 +271,15 @@ export function initUI(ctx) {
       const x1 = tag.offsetLeft + 19, y1 = tag.offsetTop + 34, x2 = (p.x + 1) / 2 * view.clientWidth, y2 = (1 - p.y) / 2 * view.clientHeight;
       path.setAttribute('d', p.z < 1 ? `M${x1} ${y1}Q${((x1 + x2) / 2).toFixed(1)} ${(Math.max(y1, y2) + 30).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}` : '');
     }
+    if (set.rolling) { showClock(); document.querySelectorAll('[data-set="view:hour"]').forEach(r => { r.value = set.hour; }); }
     if (step === 'show' && stage.playing >= 0) work.querySelectorAll('.cue').forEach(c => { const on = +c.dataset.i === stage.playing; c.classList.toggle('on', on); if (on) c.style.setProperty('--p', stage.progress.toFixed(3)); });
   }
 
   // ------------------------------------------------------------------ the prints further down the page
   const pic = (src, alt) => `<button aria-label="Enlarge: ${alt}"><img loading="lazy" src="${src}" alt="${alt}"></button>`;
   $('pairs').innerHTML = [['Cam_01_Street_Wide', 'IMG_9899'], ['Cam_03_Ritual', 'IMG_0134'], ['Cam_04_Horned_Figure', 'IMG_0135'], ['Cam_05_Low_Angle', 'IMG_0137'], ['Cam_08_Overhead', 'IMG_0140'], ['Cam_01_Street_Wide'], ['Cam_03_Ritual']]
-    .map(([r, ph]) => `<figure><div>${pic(`renders/${r}.jpg?v=20`, 'Render')}${ph ? pic(`photos/${ph}.jpg`, 'Our photo') : pic(`renders/${r}_day.jpg?v=20`, 'Render by day')}</div><figcaption>${VIEWS[r]}, ${ph ? 'render and photo' : 'night and day'}</figcaption></figure>`).join('');
-  $('stills').innerHTML = [['Yard', 'Ten worshippers at the stone altar'], ['Porch', 'The porch'], ['Hero', 'From across the street'], ['Side', 'The side nobody photographed, so we invented it']].map(([f, t]) => `<figure>${pic(`renders/${f}.jpg?v=20`, t)}<figcaption>${t}</figcaption></figure>`).join('');
+    .map(([r, ph]) => `<figure><div>${pic(`renders/${r}.jpg?v=23`, 'Render')}${ph ? pic(`photos/${ph}.jpg`, 'Our photo') : pic(`renders/${r}_day.jpg?v=23`, 'Render by day')}</div><figcaption>${VIEWS[r]}, ${ph ? 'render and photo' : 'night and day'}</figcaption></figure>`).join('');
+  $('stills').innerHTML = [['Yard', 'Ten worshippers at the stone altar'], ['Porch', 'The porch'], ['Hero', 'From across the street'], ['Side', 'The side nobody photographed, so we invented it']].map(([f, t]) => `<figure>${pic(`renders/${f}.jpg?v=23`, t)}<figcaption>${t}</figcaption></figure>`).join('');
   $('making').addEventListener('click', e => { const i = e.target.closest('figure button')?.firstElementChild; if (i) { $('lightbox').querySelector('img').src = i.src; $('lightbox').showModal(); } });
   $('lightbox').onclick = () => $('lightbox').close();
 

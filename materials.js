@@ -4,17 +4,19 @@ import * as THREE from 'three';
 
 export const light = {           // shared by every baked material; the page's sliders write to these
   uRed: { value: new THREE.Color(0, 0, 0) }, uWarm: { value: new THREE.Color(0, 0, 0) }, uSky: { value: new THREE.Color(0, 0, 0) },
+  uFill: { value: new THREE.Color(0, 0, 0) },     // daylight bounced off the ground and the street, which reaches under the porch roof
+  uClean: { value: 0 },          // 1 = the Halloween display is away: use the light baked without its candles and shadows
 };
-const VERT_HEAD = 'attribute vec3 bake;\nvarying vec3 vBake;\n';
-const FRAG_HEAD = 'varying vec3 vBake;\nuniform vec3 uRed, uWarm, uSky;\n';
+const VERT_HEAD = 'attribute vec3 bake, bake2;\nuniform float uClean;\nvarying vec3 vBake;\n';
+const FRAG_HEAD = 'varying vec3 vBake;\nuniform vec3 uRed, uWarm, uSky, uFill;\n';
 
 /** Use the baked layers as this material's indirect light, and let the sky layer dim reflections in sheltered places. */
 export function bakeLit(m) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, light);
-    s.vertexShader = VERT_HEAD + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBake = bake * bake;');
+    s.vertexShader = VERT_HEAD + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBake = vec3(bake.r * bake.r, mix(bake.gb * bake.gb, bake2.gb * bake2.gb, uClean));');
     s.fragmentShader = FRAG_HEAD + s.fragmentShader.replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
-      irradiance = max(uRed * vBake.r + uWarm * vBake.g + uSky * vBake.b, vec3(0.0));
+      irradiance = max(uRed * vBake.r + uWarm * vBake.g + uSky * vBake.b + uFill * sqrt(vBake.b), vec3(0.0));
       #ifdef USE_ENVMAP
         iblIrradiance = vec3( 0.0 ); radiance *= 0.12 + 0.88 * smoothstep( 0.02, 0.7, vBake.b );
       #endif`);
@@ -31,7 +33,7 @@ export function skyLit(m) {
 /** GLTFLoader files the baked colours under "color"; rename so three doesn't tint with them. */
 export function takeBake(geo) {
   const c = geo.attributes.color; if (!c) return false;
-  geo.setAttribute('bake', c); geo.deleteAttribute('color'); return true;
+  geo.setAttribute('bake', c); geo.deleteAttribute('color'); geo.setAttribute('bake2', geo.attributes.color_1 || c); geo.deleteAttribute('color_1'); return true;
 }
 
 export async function loadMaterials(aniso = 8) {
@@ -39,7 +41,7 @@ export async function loadMaterials(aniso = 8) {
   const wait = [];
   const tex = (set, ch, tile) => {
     const k = `${set}_${ch}`;
-    if (!cache[k]) { cache[k] = TL.loadAsync(`tex/${k}.webp`).catch(() => null); wait.push(cache[k]); }
+    if (!cache[k]) { cache[k] = TL.loadAsync(`tex/${k}.webp?v=23`).catch(() => null); wait.push(cache[k]); }
     return cache[k].then(t => {
       if (!t) return null;
       const c = t.clone(); c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(1 / tile, 1 / tile); c.anisotropy = aniso;
@@ -62,20 +64,24 @@ export async function loadMaterials(aniso = 8) {
   return out;
 }
 
-/** Night sky: deep blue, thin cloud lit from below, a few stars. Turns to daylight with the slider. */
+/** The sky dome: gradient, thin cloud, stars, and a glow that follows the sun. sun.js supplies the colours. */
 export function makeSky() {
+  const col = () => ({ value: new THREE.Color() });
   const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: true,
-    uniforms: { day: { value: 0 }, tint: { value: new THREE.Color(1, 1, 1) } },
+    uniforms: { zen: col(), hor: col(), glow: col(), cloud: col(), disc: col(), tint: { value: new THREE.Color(1, 1, 1) }, stars: { value: 1 }, sun: { value: new THREE.Vector3(0, -1, 0) } },
     vertexShader: 'varying vec3 d; void main(){ d = normalize(position); vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.0); gl_Position = p.xyww; }',
-    fragmentShader: `varying vec3 d; uniform float day; uniform vec3 tint;
+    fragmentShader: `varying vec3 d; uniform vec3 zen, hor, glow, cloud, disc, tint, sun; uniform float stars;
       float h(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
       float n(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y), mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
       float f(vec3 p){ float a = 0., w = .5; for (int i = 0; i < 5; i++) { a += w * n(p); p = p * 2.03 + 7.; w *= .5; } return a; }
-      void main(){ vec3 v = normalize(d); float y = max(v.y, 0.);
-        vec3 nt = mix(vec3(.0075, .0115, .021), vec3(.0012, .0024, .0068), smoothstep(0., .75, y)); float c = smoothstep(.45, .8, f(vec3(v.x, v.y * 4., v.z) * 1.6 + 3.)); nt *= 1. + 1.4 * c;
-        vec3 q = floor(v * 90.), o = fract(v * 90.) - .5; float s = step(.988, h(q)) * smoothstep(.09, .02, length(o)) * smoothstep(.12, .45, y) * (1. - c); nt += s * vec3(.16, .17, .2) * h(q + 3.);
-        vec3 dy = mix(vec3(.62, .72, .85), vec3(.18, .34, .68), smoothstep(0., .75, y)); dy = mix(dy, vec3(.85), c * .8);
-        gl_FragColor = vec4(mix(nt * tint, dy, day), 1.);
+      void main(){ vec3 v = normalize(d); float y = max(v.y, 0.), c = smoothstep(.45, .8, f(vec3(v.x, v.y * 4., v.z) * 1.6 + 3.));
+        float a = max(dot(v, normalize(vec3(sun.x, max(sun.y, .02), sun.z))), 0.);
+        vec3 k = mix(hor, zen, smoothstep(0., .75, y));
+        k += glow * (.62 * pow(a, 3.) * exp(-y * 4.2) + .30 * pow(a, 24.));
+        k = mix(k, cloud * (.65 + .6 * pow(a, 4.)), c * .8);
+        k += disc * smoothstep(.99990, .99997, dot(v, sun)) * (1. - .7 * c);
+        vec3 q = floor(v * 90.), o = fract(v * 90.) - .5; k += stars * step(.988, h(q)) * smoothstep(.09, .02, length(o)) * smoothstep(.12, .45, y) * (1. - c) * vec3(.16, .17, .2) * h(q + 3.);
+        gl_FragColor = vec4(k * tint, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });

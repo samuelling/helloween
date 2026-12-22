@@ -12,7 +12,7 @@ import { initWalk } from './walk.js?v=22';
 import { addNeighborhood } from './neighborhood.js?v=24';
 import { initDecorator } from './decorator.js?v=23';
 import { initStage } from './stage.js?v=23';
-import { initUI } from './ui.js?v=23';
+import { initUI } from './ui.js?v=24';
 import { skyAt } from './sun.js?v=23';
 import { light as baked, loadMaterials, bakeLit, skyLit, takeBake, makeSky } from './materials.js?v=23';
 
@@ -136,14 +136,14 @@ Promise.all([fetch('scene.json?v=21').then(r => r.json()), fetch('light.json?v=3
     if (envDirty && --envDirty === 0) captureReflections();
     composer.render();
     // keep it smooth: if frames run long, trade a little sharpness for speed
-    if (!document.hidden && dt < 0.5) { slow = slow * 0.97 + dt * 0.03; if (++since > 120 && slow > 0.030 && renderer.getPixelRatio() > 0.7) { renderer.setPixelRatio(Math.max(0.7, renderer.getPixelRatio() * 0.8)); resize(); since = 0; slow = 0.02; } }
+    if (!document.hidden && !set.rolling && dt < 0.5) { slow = slow * 0.97 + dt * 0.03; if (++since > 120 && slow > 0.030 && renderer.getPixelRatio() > 0.7) { renderer.setPixelRatio(Math.max(0.7, renderer.getPixelRatio() * 0.8)); resize(); since = 0; slow = 0.02; } }
   });
   if (location.hash === '#walk') walk.enter();
 }).catch(e => { console.error(e); if ($('loading')) say("The yard didn't load. Check your connection, then reload the page."); });
 
 // ------------------------------------------------------------ lighting controls
 const PI = Math.PI, glows = new Set(), tmpC = new THREE.Color();
-let day = 0, sky0 = skyAt(set.hour), nightThings = null;
+let rollTick = 0, day = 0, sky0 = skyAt(set.hour), nightThings = null;
 /** Slow things: sun, sky, fog, exposure. Runs when the clock or a slider moves. */
 function applyLighting() {
   const k = sky0 = skyAt(set.hour), d = day = k.day, u = sky.material.uniforms;
@@ -156,7 +156,8 @@ function applyLighting() {
   for (const o of nightThings) o.isLight ? (o.intensity = o.userData.nightLight * (1 - d)) : (o.material.emissiveIntensity = o.userData.nightGlow * (1 - 0.95 * d));
   bloom.strength = set.bloom * (1 - 0.8 * d);
   renderer.toneMappingExposure = set.exposure * k.e;
-  renderer.shadowMap.needsUpdate = true; envDirty = set.rolling ? envDirty || 40 : 12;
+  if (!set.rolling || ++rollTick % 4 === 0) renderer.shadowMap.needsUpdate = true;      // a moving sun only needs fresh shadows every few frames
+  envDirty = set.rolling ? envDirty || 60 : 12;
 }
 /** Every frame: the lighting desk moves the lamps, and the baked bounce, windows and lenses follow them. */
 function frameLighting() {

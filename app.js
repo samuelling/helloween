@@ -1,0 +1,216 @@
+// The yard itself: loads the baked scene, runs the lights, camera and picture. ui.js draws everything around it.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { initWalk } from './walk.js?v=22';
+import { addNeighborhood } from './neighborhood.js?v=20';
+import { initDecorator } from './decorator.js?v=22';
+import { initStage } from './stage.js?v=22';
+import { initUI } from './ui.js?v=22';
+import { light as baked, loadMaterials, bakeLit, skyLit, takeBake, makeSky } from './materials.js?v=20';
+
+const PUBLIC_PHOTOS = new Set(['IMG_9899.jpeg','IMG_0134.jpeg','IMG_0135.jpeg','IMG_0136.jpeg',
+  'IMG_0137.jpeg','IMG_0138.jpeg','IMG_0140.jpeg']);
+
+const $ = id => document.getElementById(id);
+const view = $('view');
+/** picture settings; the bench changes these and calls relight() */
+const set = { day: 0, power: 1, bloom: 0.28, exposure: 2.2, photo: false };
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.25 : 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;                 // the display stands still: redraw shadows only when something moves
+renderer.toneMapping = THREE.NeutralToneMapping;      // keeps the red floodlights red instead of washing them pink
+view.prepend(renderer.domElement);
+renderer.domElement.setAttribute('aria-label', 'The yard in 3D');
+
+const scene = new THREE.Scene();
+const NIGHT_BG = new THREE.Color(0x05070d), DAY_BG = new THREE.Color(0xa9bfdc);
+const sky = makeSky(); scene.add(sky);
+scene.background = NIGHT_BG.clone();
+scene.fog = new THREE.FogExp2(0x05070d, 0.008);
+const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 400);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.86;           // low views look up at the figure; the floor below keeps the camera out of the ground
+controls.maxDistance = 140;
+controls.addEventListener('change', () => {});
+
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));   // 4x anti-aliasing: clapboards and balusters shimmer without it
+composer.addPass(new RenderPass(scene, camera));
+// a single not-a-number pixel would spread through the blur and black out the frame: drop them here
+composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: 'varying vec2 u; uniform sampler2D tDiffuse; float k(float x){ return x > 0. ? min(x, 40.) : 0.; } void main(){ vec4 c = texture2D(tDiffuse, u); gl_FragColor = vec4(k(c.r), k(c.g), k(c.b), 1.); }' }));
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.28, 0.45, 1.0);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+const hemi = new THREE.HemisphereLight(0xbfd4ff, 0x2a2018, 0);
+scene.add(hemi);
+const lights = [];
+let info, walk, deco, stageDesk, ui, range = { red: 0, warm: 0, sky: 1 }, envDirty = 2;
+
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return;
+  renderer.setSize(w, h); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  if (ui) composer.render();       // no blank flash when the bench folds
+}
+new ResizeObserver(resize).observe(view);
+
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const NO_SHADOW = /glass|lamp|led_|flame|curtain|shade|Room_|grass|wire/i;
+const say = t => { $('loadingText').textContent = t; };
+let most = 0; THREE.DefaultLoadingManager.onProgress = (u, n, all) => { most = Math.max(most, n / Math.max(all, 24)); const b = $('loadingBar'); if (b) b.style.width = (100 * most).toFixed(1) + '%'; };
+
+async function loadScene() {
+  const root = new THREE.Group(); root.name = 'Scene';
+  say('Hanging the clapboards…');
+  const [mats, house, models] = await Promise.all([loadMaterials(Math.min(8, renderer.capabilities.getMaxAnisotropy())), loader.loadAsync('house.glb?v=3'), loader.loadAsync('models.glb?v=2')]);
+  house.scene.traverse(o => { if (!o.isMesh) return; takeBake(o.geometry); o.material = mats[(o.material.name || '').replace(/^m_/, '')] || o.material;
+    o.receiveShadow = true; o.castShadow = !NO_SHADOW.test(o.name + (o.material.name || '')); if (o.material.transparent) o.renderOrder = 5; });
+  models.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; if (takeBake(o.geometry)) { if (!o.material.userData.b) { bakeLit(o.material); o.material.userData.b = 1; } if (o.material.transparent) { o.material.transparent = false; o.material.alphaTest = 0.4; } } });
+  root.add(house.scene, models.scene);
+  say('Raising the dead…');
+  const disp = await loader.loadAsync('display.glb?v=1');
+  disp.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; if (o.material.emissive?.getHex()) o.castShadow = false; });
+  root.add(disp.scene);
+  // stand-ins so you bump into the skeletons and the altar (posed, skinned bones are slow to test against)
+  const spots = await fetch('spots.json?v=1').then(r => r.json()), ghost = new THREE.MeshBasicMaterial({ visible: false });
+  const post = (name, x, y, z, r, h) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r * .8, r, h, 8), ghost); m.name = name; m.position.set(x, z + h / 2, -y); root.add(m); };
+  for (const [n, [x, y]] of Object.entries(spots)) if (!n.startsWith('Porch')) post(n + '_body', x, y, 0, .27, 1.2);
+  post('Cairn_body', -3.3, -5.3, 0, 1.0, .9);
+  scene.add(root); return root;
+}
+
+Promise.all([fetch('scene.json?v=21').then(r => r.json()), fetch('light.json?v=2').then(r => r.json()), loadScene()]).then(async ([json, rng, root]) => {
+  info = json; range = rng;
+  info.cameras.push({ name: 'Block', photo: '', pos: [38, 42, 70], target: [0, 0, 5], vfov: 45 });
+  let hood = null;
+  try { hood = await addNeighborhood(scene); $('attrib').textContent = hood.attribution; hood.group.traverse(o => o.isMesh && skyLit(o.material)); }
+  catch (e) { console.warn('neighbourhood failed', e); }
+  walk = initWalk({ scene, camera, renderer, orbit: controls, root,
+    extraFloors: hood ? hood.floors : [], extraWalls: hood ? hood.walls : [], extent: hood ? hood.extent : 38,
+    ui: { onWalk: on => ui.walking(on), onPaused: () => ui.paused() } });
+  for (const L of info.lights) {
+    const col = new THREE.Color().setRGB(...L.color);
+    let l;
+    if (L.type === 'SUN') {
+      l = new THREE.DirectionalLight(col, 0); l.position.set(-20, 26, 24); l.target.position.set(0, 2, 0); scene.add(l.target);
+      l.castShadow = true; l.shadow.mapSize.set(4096, 4096); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.02;
+      Object.assign(l.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 90 });
+    } else {
+      l = L.type === 'SPOT' ? new THREE.SpotLight(col, 0, 0, L.angle, L.blend, 2) : new THREE.PointLight(col, 0, 9, 2);
+      l.position.set(...L.pos);
+      if (L.type === 'SPOT') { l.target.position.set(...L.target); scene.add(l.target); }
+      if (L.shadow) { l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.bias = -0.0006; l.shadow.normalBias = 0.012; l.shadow.radius = 2.5; l.shadow.camera.near = 0.2; l.shadow.camera.far = 30; }
+    }
+    l.userData = L; scene.add(l); lights.push(l);
+  }
+  scene.traverse(o => { if (o.isMesh && o.material.userData?.power) glows.add(o.material); });
+  stageDesk = initStage({ scene, lights, invalidate: () => { envDirty = 12; }, onChange: () => ui?.refresh('stage') });
+  deco = initDecorator({ scene, camera, renderer, orbit: controls, root, hood, stage: stageDesk, redLights: lights.filter(l => l.userData.red),
+    onChange: () => ui?.refresh('deco'), say: t => ui?.say(t) });
+  await deco.ready;
+  ui = initUI({ deco, stage: stageDesk, walk, camera, cameras: info.cameras, set, relight: applyLighting, goTo, hasPhoto: c => PUBLIC_PHOTOS.has(c?.photo), get current() { return current; }, updatePhoto,
+    snapshot: () => { composer.render(); return new Promise(ok => renderer.domElement.toBlob(ok, 'image/png')); } });
+  applyLighting(); resize(); goTo(info.cameras[0], false);
+  window.__hw = { THREE, scene, camera, deco, walk, stage: stageDesk, renderer, composer, controls, ui, set, goTo: n => goTo(info.cameras.find(c => c.name === n), false), lights };
+  $('loading').remove(); renderer.shadowMap.needsUpdate = true;
+  const clock = new THREE.Clock(); let frame = 0, slow = 0.016, since = 0;
+  renderer.setAnimationLoop(() => {
+    const dt = clock.getDelta();
+    if (walk && walk.on) walk.update(dt); else { tween(); controls.update(); if (camera.position.y < .12) camera.position.y = .12; }
+    frameLighting();
+    deco.update(); ui.update();
+    // shadows: every other frame while props are out or being moved, otherwise only when asked
+    if (deco.busy?.() ? frame++ % 2 === 0 : frame++ < 6) renderer.shadowMap.needsUpdate = true;
+    if (envDirty && --envDirty === 0) captureReflections();
+    composer.render();
+    // keep it smooth: if frames run long, trade a little sharpness for speed
+    if (!document.hidden && dt < 0.5) { slow = slow * 0.97 + dt * 0.03; if (++since > 120 && slow > 0.030 && renderer.getPixelRatio() > 0.7) { renderer.setPixelRatio(Math.max(0.7, renderer.getPixelRatio() * 0.8)); resize(); since = 0; slow = 0.02; } }
+  });
+  if (location.hash === '#walk') walk.enter();
+}).catch(e => { console.error(e); if ($('loading')) say("The yard didn't load. Check your connection, then reload the page."); });
+
+// ------------------------------------------------------------ lighting controls
+const PI = Math.PI, glows = new Set(), tmpC = new THREE.Color();
+let day = 0;
+/** Slow things: day/night, fog, exposure. Runs when a slider moves. */
+function applyLighting() {
+  const d = day = set.day;
+  for (const l of lights) if (l.userData.type === 'SUN') { l.intensity = 3.2 * PI * d; l.visible = d > 0.01; }
+  sky.material.uniforms.day.value = d;
+  scene.fog.color.copy(NIGHT_BG).lerp(DAY_BG, d); scene.background.copy(scene.fog.color);
+  scene.fog.density = 0.008 * (1 - d) + 0.0025 * d;
+  scene.userData.day = d;
+  scene.traverse(o => { if (o.userData.nightGlow) o.material.emissiveIntensity = o.userData.nightGlow * (1 - 0.9 * d); });
+  bloom.strength = set.bloom * (1 - 0.8 * d);
+  renderer.toneMappingExposure = set.exposure * (1 - .62 * d);
+  renderer.shadowMap.needsUpdate = true; envDirty = 12;
+}
+/** Every frame: the lighting desk moves the lamps, and the baked bounce, windows and lenses follow them. */
+function frameLighting() {
+  const d = day, R = stageDesk.update(d, set.power);
+  baked.uRed.value.copy(R.bounce).multiplyScalar(PI * range.red);
+  baked.uWarm.value.setRGB(1.9, 1.24, .70).multiply(R.warm).multiplyScalar(PI * range.warm * (1 - 0.75 * d));
+  baked.uSky.value.setRGB(.0088, .0122, .0185).multiply(R.sky).multiplyScalar(PI * (1 - d)).add(tmpC.setRGB(.40, .52, .74).multiplyScalar(PI * .8 * d));
+  sky.material.uniforms.tint.value.copy(R.sky);
+  // things you place aren't in the bake: give them an average of the same light
+  hemi.color.setRGB(.010, .0135, .020).multiply(R.sky).add(tmpC.copy(R.bounce).multiplyScalar(.03)).lerp(tmpC.setRGB(.24, .30, .42), d);
+  hemi.groundColor.copy(R.bounce).multiplyScalar(.055).lerp(tmpC.setRGB(.16, .15, .13), d); hemi.intensity = PI;
+  const w = Math.max(R.warm.r, R.warm.g, R.warm.b);
+  for (const m of glows) {
+    const red = m.name === 'spotglass' || m.name === 'led_red';
+    if (m.name === 'spotglass') { const q = Math.max(R.lens.r, R.lens.g, R.lens.b, 1e-5); m.emissive.copy(R.lens).multiplyScalar(1 / q); m.emissiveIntensity = m.userData.power * Math.min(1.5, q); }
+    else m.emissiveIntensity = m.userData.power * (1 - 0.7 * d) * (red ? 1 : w);
+  }
+  scene.environmentIntensity = d > .5 ? 1 : envLevel > 0 ? THREE.MathUtils.clamp((R.bounce.r + R.bounce.g + R.bounce.b + .4) / envLevel, .1, 2.5) : 1;
+  if (envDirty === 1) envLevel = R.bounce.r + R.bounce.g + R.bounce.b + .4;
+}
+let envLevel = 0;
+window.addEventListener('helloween:relight', applyLighting);
+// reflections in the wet street and the window glass: a look around from the middle of the road
+const cubeRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+const cube = new THREE.CubeCamera(0.2, 320, cubeRT), pmrem = new THREE.PMREMGenerator(renderer); cube.position.set(0.5, 1.1, 12.6);
+let envRT = null;
+function captureReflections() {
+  const tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; const old = scene.environment; scene.environment = null;
+  cube.update(renderer, scene); const rt = pmrem.fromCubemap(cubeRT.texture); renderer.toneMapping = tm;
+  scene.environment = rt.texture; envRT?.dispose(); envRT = rt;
+}
+
+// ------------------------------------------------------------ camera presets
+let anim = null, current = null;
+function goTo(c, smooth = true) {
+  if (walk && walk.on) walk.exit();
+  current = c;
+  ui?.refresh('view');
+  const to = { pos: new THREE.Vector3(...c.pos), tgt: new THREE.Vector3(...c.target), fov: c.vfov };
+  if (!smooth) { camera.position.copy(to.pos); controls.target.copy(to.tgt); camera.fov = to.fov;
+    camera.updateProjectionMatrix(); return updatePhoto(); }
+  anim = { t0: performance.now(), from: { pos: camera.position.clone(), tgt: controls.target.clone(), fov: camera.fov }, to };
+  updatePhoto();
+}
+function tween() {
+  if (!anim) return;
+  let t = Math.min(1, (performance.now() - anim.t0) / 1400); const e = t < .5 ? 4*t*t*t : 1 - (-2*t+2)**3/2;
+  camera.position.lerpVectors(anim.from.pos, anim.to.pos, e);
+  controls.target.lerpVectors(anim.from.tgt, anim.to.tgt, e);
+  camera.fov = anim.from.fov + (anim.to.fov - anim.from.fov) * e; camera.updateProjectionMatrix();
+  if (t >= 1) anim = null;
+}
+function updatePhoto() {
+  const img = $('photo'), ok = current && PUBLIC_PHOTOS.has(current.photo);
+  if (ok) img.src = 'photos/' + current.photo.replace('.jpeg', '.jpg');
+  img.style.opacity = (set.photo && ok) ? 0.55 : 0;
+}
+addEventListener('keydown', e => { if (e.code === 'KeyQ' && walk?.on) walk.exit(); });
+controls.addEventListener('start', () => { anim = null; });

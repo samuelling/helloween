@@ -2,117 +2,71 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Helloween · our Halloween 2026 yard in 3D</title>
-<style>
-  :root { --bg:#07070b; --ink:#eee6df; --dim:#8d8580; --red:#ff3b2a; --line:#2a2226; }
-  * { box-sizing:border-box; }
-  html,body { margin:0; background:var(--bg); color:var(--ink);
-    font:15px/1.5 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif; }
-  a { color:var(--red); }
-  #stage { position:relative; height:100vh; min-height:520px; overflow:hidden; }
-  #stage canvas { display:block; width:100%; height:100%; }
-  #photo { position:absolute; inset:0; margin:auto; height:100%; opacity:0; pointer-events:none;
-    transition:opacity .35s; mix-blend-mode:normal; }
-  header { position:absolute; left:22px; top:18px; pointer-events:none; text-shadow:0 1px 8px #000; }
-  header h1 { margin:0; font-size:44px; letter-spacing:.02em; font-weight:600;
-    font-family:"Chiller","Papyrus",Georgia,serif; color:var(--red); }
-  header p { margin:0; color:var(--dim); font-style:italic; }
-  #panel { position:absolute; right:16px; top:16px; width:270px; padding:14px 16px 10px;
-    background:rgba(10,8,10,.78); border:1px solid var(--line); border-radius:10px;
-    backdrop-filter:blur(6px); font:13px/1.4 system-ui,-apple-system,sans-serif; }
-  #panel h3 { margin:2px 0 8px; font:600 11px system-ui; letter-spacing:.14em; text-transform:uppercase;
-    color:var(--dim); }
-  #views { display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-bottom:12px; }
-  #views button { all:unset; cursor:pointer; padding:5px 7px; border:1px solid var(--line); border-radius:6px;
-    font-size:12px; color:var(--ink); background:#120e10; text-align:center; }
-  #views button:hover, #views button.on { border-color:var(--red); color:#fff; }
-  label { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:6px 0; }
-  input[type=range] { width:130px; accent-color:var(--red); }
-  input[type=color] { width:44px; height:24px; border:none; background:none; padding:0; }
-  #walkBtn { all:unset; cursor:pointer; display:block; box-sizing:border-box; width:100%; text-align:center; margin:0 0 12px; padding:9px 0;
-    border-radius:8px; background:var(--red); color:#000; font:700 14px system-ui; letter-spacing:.03em; }
-  #walkBtn:hover { filter:brightness(1.15); }
-  #walkHelp { position:absolute; left:50%; bottom:22px; transform:translateX(-50%); display:none; padding:8px 14px;
-    background:rgba(0,0,0,.55); border-radius:8px; font:12px system-ui; color:#d8cfc8; white-space:nowrap; }
-  #crosshair { position:absolute; left:50%; top:50%; width:4px; height:4px; margin:-2px; border-radius:50%;
-    background:rgba(255,255,255,.6); display:none; pointer-events:none; }
-  #paused { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); display:none; padding:16px 26px;
-    background:rgba(0,0,0,.7); border:1px solid var(--red); border-radius:10px; font:italic 20px Georgia; color:#eee; cursor:pointer; }
-  body.walking header, body.walking #hint { display:none; }
-  body.walking #walkHelp, body.walking #crosshair { display:block; }
-  #attrib { position:absolute; right:12px; bottom:8px; font:10px system-ui; color:rgba(255,255,255,.35); max-width:60%; text-align:right; }
-  #hint { position:absolute; left:22px; bottom:16px; color:var(--dim); font:12px system-ui; }
-  #loading { position:absolute; inset:0; display:grid; place-items:center; color:var(--dim);
-    font:italic 18px Georgia; }
-  main { max-width:1100px; margin:0 auto; padding:50px 22px 80px; }
-  h2 { font-weight:500; font-size:26px; margin:40px 0 6px; }
-  .lede { color:var(--dim); max-width:720px; }
-  .pairs { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:18px; margin-top:20px; }
-  figure { margin:0; }
-  .wide { display:grid; grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); gap:18px; margin-top:20px; } .wide img { width:100%; aspect-ratio:3/2; object-fit:cover; display:block; border-radius:4px; cursor:zoom-in; }
-  @media (max-width:500px) { .wide { grid-template-columns:1fr; } }
-  .pair { display:grid; grid-template-columns:1fr 1fr; gap:3px; }
-  .pair img { width:100%; aspect-ratio:3/4; object-fit:cover; display:block; border-radius:3px; cursor:zoom-in; }
-  figcaption { font:12px system-ui; color:var(--dim); margin-top:5px; }
-  .dl { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; }
-  .dl a { text-decoration:none; padding:9px 14px; border:1px solid var(--red); border-radius:8px;
-    font:600 13px system-ui; }
-  .dl a:hover { background:var(--red); color:#000; }
-  code { font-size:13px; color:#d9c7bb; }
-  #lightbox { position:fixed; inset:0; background:rgba(0,0,0,.92); display:none; place-items:center; z-index:9; }
-  #lightbox img { max-width:96vw; max-height:94vh; }
-  @media (max-width:700px) {
-    #panel { left:10px; right:10px; top:auto; bottom:10px; width:auto; max-height:46vh; overflow:auto; }
-    header h1 { font-size:34px; } #hint { display:none; }
-  }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e3d37">
+<meta name="description" content="Our Watertown yard on Halloween 2026, rebuilt in 3D. Walk it, dress it, light it, and send it to someone.">
+<title>Helloween: our Halloween 2026 yard in 3D</title>
+<link rel="preload" href="fonts/grenze-gotisch.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
-<section id="stage">
-  <div id="loading">Raising the dead…</div>
-  <img id="photo" alt="">
-  <header><h1>Helloween</h1><p>Our Watertown yard, Halloween 2026, rebuilt in Blender</p></header>
-  <div id="panel">
-    <button id="walkBtn">🚶 Walk around</button>
-    <h3>Views (matched to photos)</h3>
-    <div id="views"></div>
-    <label><span>Show the photo</span><input type="checkbox" id="showPhoto"></label>
-    <h3 style="margin-top:12px">Lighting</h3>
-    <label>Night ↔ Day <input type="range" id="day" min="0" max="1" step="0.01" value="0"></label>
-    <label>Display lights <input type="range" id="redPower" min="0" max="3" step="0.01" value="1"></label>
-    <label>Main colour <input type="color" id="redColor" value="#ff1408"></label>
-    <label>Glow <input type="range" id="bloom" min="0" max="2" step="0.01" value="0.28"></label>
-    <label>Exposure <input type="range" id="exposure" min="0.4" max="6" step="0.01" value="2.2"></label>
-  </div>
-  <div id="hint">drag to orbit · scroll to zoom · right-drag to pan</div>
-  <div id="attrib"></div>
-  <div id="crosshair"></div>
-  <div id="walkHelp">WASD / arrows move · mouse looks · Shift run · Space jump · F flashlight · 1–9 lighting looks · Esc for menu</div>
-  <div id="paused">Click to keep walking</div>
-</section>
+<div id="app">
+  <section id="view" aria-label="The yard">
+    <img id="photo" alt="">
+    <svg id="string" aria-hidden="true"><path/></svg>
+    <header id="sign">
+      <h1>Helloween</h1>
+      <p>Our Watertown yard, Halloween 2026. <a href="#making">How we built it</a></p>
+    </header>
+    <div id="tools">
+      <button class="btn quiet edit" id="undo" title="Undo (Ctrl or ⌘ + Z)">Undo</button>
+      <button class="btn quiet edit" id="redo" title="Redo (Ctrl or ⌘ + Shift + Z)">Redo</button>
+      <button class="btn main" id="walkBtn">Walk the yard</button>
+    </div>
+    <section id="tag" aria-label="Selected piece" hidden></section>
+    <div id="say" role="status"></div>
+    <div id="attrib"></div>
+    <div id="crosshair"></div>
+    <div id="walkBar"><span id="walkHelp"></span><button class="btn main" id="walkStop">Stop walking</button></div>
+    <div id="paused" hidden><p>Paused at the gate.</p><button class="btn main" id="walkOn">Keep walking</button><button class="btn quiet" id="walkOff">Back to the bench</button></div>
+  </section>
 
-<main>
-  <h2>Renders next to the real thing</h2>
-  <p class="lede">Each render (left) comes from a Blender camera placed to match one of our photos (right).
+  <section id="bench" aria-label="Bench">
+    <div id="tabs" role="tablist" aria-label="Steps"></div>
+    <div id="mat" role="tabpanel"><div id="note"></div><div id="work"></div></div>
+  </section>
+
+  <aside id="shop" aria-label="Workshop" hidden></aside>
+
+  <div id="loading"><div><h1>Helloween</h1><p id="loadingText">Unfolding the yard…</p><div class="rule"><i id="loadingBar"></i></div></div></div>
+</div>
+
+<main id="making">
+  <h2>How we built it</h2>
+  <p>Each render on the left comes from a Blender camera placed to match one of our photos, on the right.
     The house is built board by board from Python: about 160,000 triangles of clapboards, sashes, louvres and floorboards, dressed in photoscanned paint, wood and stone.
     The bones are real anatomy and a real deer skull, not sculpts. Only the front was photographed, so the sides, back and roof are invented.</p>
-  <div class="pairs" id="pairs"></div>
+  <div class="prints" id="pairs"></div>
+  <div class="prints wide" id="stills"></div>
 
   <h2>Take it apart</h2>
-  <p class="lede">Everything is made by scripts you can change and re-run. Think of the light as a mixing desk: the bounce from the red floods, the lit rooms and the night sky are
-    baked as three separate layers, so the sliders and the <em>Stage lighting</em> desk can still remix them live.</p>
-  <div class="dl">
-    <a href="https://github.com/samuelling/helloween/tree/main/src/exterior">house and yard scripts</a>
-    <a href="https://github.com/samuelling/helloween/tree/main/src">prop scripts</a>
-    <a href="house.glb" download>house.glb</a>
-    <a href="blend/helloween.blend" download>first version (.blend, November)</a>
-  </div>
-  <p class="lede" style="font-size:13px;margin-top:26px">Credits. Human anatomy: BodyParts3D, © The Database Center for Life Science, licensed under
+  <p>Everything is made by scripts you can change and run again. Think of the light as a mixing desk: the bounce from the red floods, the lit rooms and the night sky are
+    baked as three separate layers, so step 4 can remix them live.</p>
+  <p class="links">
+    <a href="https://github.com/samuelling/helloween/tree/main/src/exterior">House and yard scripts</a>
+    <a href="https://github.com/samuelling/helloween/tree/main/src">Prop scripts</a>
+    <a href="house.glb" download>Download house.glb</a>
+    <a href="blend/helloween.blend" download>Download the first version (.blend, November)</a>
+  </p>
+
+  <h2>Credits</h2>
+  <p>Human anatomy: BodyParts3D, © The Database Center for Life Science, licensed under
     <a href="https://creativecommons.org/licenses/by/4.0/">CC Attribution 4.0 International</a> (posed, simplified and re-textured here).
-    Deer skull and jaw: Smithsonian Institution, CC0. Surfaces and garden objects: <a href="https://polyhaven.com">Poly Haven</a> and <a href="https://ambientcg.com">ambientCG</a>, CC0.</p>
+    Deer skull and jaw: Smithsonian Institution, CC0. Surfaces and garden objects: <a href="https://polyhaven.com">Poly Haven</a> and <a href="https://ambientcg.com">ambientCG</a>, CC0.
+    Lettering: Grenze Gotisch by Omnibus-Type and Barlow by Jeremy Tribby, both under the SIL Open Font License.</p>
+  <p><a href="#app">Back to the yard</a></p>
 </main>
-<div id="lightbox"><img alt=""></div>
+<dialog id="lightbox"><button aria-label="Close picture"><img alt=""></button></dialog>
 
 <script type="importmap">
 { "imports": {
@@ -120,257 +74,6 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
 } }
 </script>
-<script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { initWalk } from './walk.js?v=20';
-import { addNeighborhood } from './neighborhood.js?v=20';
-import { initDecorator } from './decorator.js?v=21';
-import { initStage } from './stage.js?v=21';
-import { light as baked, loadMaterials, bakeLit, skyLit, takeBake, makeSky } from './materials.js?v=20';
-
-const LABELS = {
-  Cam_01_Street_Wide: 'From the street', Cam_02_Yard_Front: 'Front yard', Cam_03_Ritual: 'The circle',
-  Cam_04_Horned_Figure: 'On the steps', Cam_05_Low_Angle: 'Looking up', Cam_06_Horns_Closeup: 'The horns',
-  Cam_07_Jawbone_Girl: 'Jawbone girl', Cam_08_Overhead: 'From above', Block: 'The block'
-};
-const PUBLIC_PHOTOS = new Set(['IMG_9899.jpeg','IMG_0134.jpeg','IMG_0135.jpeg','IMG_0136.jpeg',
-  'IMG_0137.jpeg','IMG_0138.jpeg','IMG_0140.jpeg']);
-
-const stage = document.getElementById('stage');
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.25 : 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.shadowMap.autoUpdate = false;                 // the display stands still: redraw shadows only when something moves
-renderer.toneMapping = THREE.NeutralToneMapping;      // keeps the red floodlights red instead of washing them pink
-stage.prepend(renderer.domElement);
-
-const scene = new THREE.Scene();
-const NIGHT_BG = new THREE.Color(0x05070d), DAY_BG = new THREE.Color(0xa9bfdc);
-const sky = makeSky(); scene.add(sky);
-scene.background = NIGHT_BG.clone();
-scene.fog = new THREE.FogExp2(0x05070d, 0.008);
-const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 400);
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.maxPolarAngle = Math.PI * 0.495;
-controls.maxDistance = 140;
-controls.addEventListener('change', () => {});
-
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));   // 4x anti-aliasing: clapboards and balusters shimmer without it
-composer.addPass(new RenderPass(scene, camera));
-// a single not-a-number pixel would spread through the blur and black out the frame: drop them here
-composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: 'varying vec2 u; uniform sampler2D tDiffuse; float k(float x){ return x > 0. ? min(x, 40.) : 0.; } void main(){ vec4 c = texture2D(tDiffuse, u); gl_FragColor = vec4(k(c.r), k(c.g), k(c.b), 1.); }' }));
-const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.28, 0.45, 1.0);
-composer.addPass(bloom);
-composer.addPass(new OutputPass());
-
-const hemi = new THREE.HemisphereLight(0xbfd4ff, 0x2a2018, 0);
-scene.add(hemi);
-const lights = [];
-let info, walk, deco, stageDesk, range = { red: 0, warm: 0, sky: 1 }, envDirty = 2;
-
-function resize() {
-  const w = stage.clientWidth, h = stage.clientHeight;
-  renderer.setSize(w, h); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h);
-  camera.aspect = w / h; camera.updateProjectionMatrix();
-}
-addEventListener('resize', resize);
-
-const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-const NO_SHADOW = /glass|lamp|led_|flame|curtain|shade|Room_|grass|wire/i;
-const say = t => { const l = document.getElementById('loading'); if (l) l.textContent = t; };
-
-async function loadScene() {
-  const root = new THREE.Group(); root.name = 'Scene';
-  say('Hanging the clapboards…');
-  const [mats, house, models] = await Promise.all([loadMaterials(Math.min(8, renderer.capabilities.getMaxAnisotropy())), loader.loadAsync('house.glb?v=3'), loader.loadAsync('models.glb?v=2')]);
-  house.scene.traverse(o => { if (!o.isMesh) return; takeBake(o.geometry); o.material = mats[(o.material.name || '').replace(/^m_/, '')] || o.material;
-    o.receiveShadow = true; o.castShadow = !NO_SHADOW.test(o.name + (o.material.name || '')); if (o.material.transparent) o.renderOrder = 5; });
-  models.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; if (takeBake(o.geometry)) { if (!o.material.userData.b) { bakeLit(o.material); o.material.userData.b = 1; } if (o.material.transparent) { o.material.transparent = false; o.material.alphaTest = 0.4; } } });
-  root.add(house.scene, models.scene);
-  say('Raising the dead…');
-  const disp = await loader.loadAsync('display.glb?v=1');
-  disp.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; if (o.material.emissive?.getHex()) o.castShadow = false; });
-  root.add(disp.scene);
-  // stand-ins so you bump into the skeletons and the altar (posed, skinned bones are slow to test against)
-  const spots = await fetch('spots.json?v=1').then(r => r.json()), ghost = new THREE.MeshBasicMaterial({ visible: false });
-  const post = (name, x, y, z, r, h) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r * .8, r, h, 8), ghost); m.name = name; m.position.set(x, z + h / 2, -y); root.add(m); };
-  for (const [n, [x, y]] of Object.entries(spots)) if (!n.startsWith('Porch')) post(n + '_body', x, y, 0, .27, 1.2);
-  post('Cairn_body', -3.3, -5.3, 0, 1.0, .9);
-  scene.add(root); return root;
-}
-
-Promise.all([fetch('scene.json?v=21').then(r => r.json()), fetch('light.json?v=2').then(r => r.json()), loadScene()]).then(async ([json, rng, root]) => {
-  info = json; range = rng;
-  info.cameras.push({ name: 'Block', photo: '', pos: [38, 42, 70], target: [0, 0, 5], vfov: 45 });
-  let hood = null;
-  try { hood = await addNeighborhood(scene); $('attrib').textContent = hood.attribution; hood.group.traverse(o => o.isMesh && skyLit(o.material)); }
-  catch (e) { console.warn('neighbourhood failed', e); }
-  walk = initWalk({ scene, camera, renderer, orbit: controls, root,
-    extraFloors: hood ? hood.floors : [], extraWalls: hood ? hood.walls : [], extent: hood ? hood.extent : 38, ui: {
-    onWalk: on => { if (on && deco) deco.setDecorating(false); document.body.classList.toggle('walking', on); $('walkBtn').textContent = on ? '✕ Stop walking' : '🚶 Walk around';
-                    $('paused').style.display = 'none'; },
-    onPaused: () => { $('paused').style.display = 'grid'; } } });
-  for (const L of info.lights) {
-    const col = new THREE.Color().setRGB(...L.color);
-    let l;
-    if (L.type === 'SUN') {
-      l = new THREE.DirectionalLight(col, 0); l.position.set(-20, 26, 24); l.target.position.set(0, 2, 0); scene.add(l.target);
-      l.castShadow = true; l.shadow.mapSize.set(4096, 4096); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.02;
-      Object.assign(l.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 90 });
-    } else {
-      l = L.type === 'SPOT' ? new THREE.SpotLight(col, 0, 0, L.angle, L.blend, 2) : new THREE.PointLight(col, 0, 9, 2);
-      l.position.set(...L.pos);
-      if (L.type === 'SPOT') { l.target.position.set(...L.target); scene.add(l.target); }
-      if (L.shadow) { l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.bias = -0.0006; l.shadow.normalBias = 0.012; l.shadow.radius = 2.5; l.shadow.camera.near = 0.2; l.shadow.camera.far = 30; }
-    }
-    l.userData = L; scene.add(l); lights.push(l);
-  }
-  buildViews(); buildPairs(); applyLighting(); resize();
-  goTo(info.cameras[0], false);
-  document.getElementById('loading').remove();
-  scene.traverse(o => { if (o.isMesh && o.material.userData?.power) glows.add(o.material); });
-  stageDesk = initStage({ scene, camera, lights, setRed: c => { $('redColor').value = c; }, invalidate: () => { envDirty = 12; }, onOpen: () => { deco?.setDecorating(false); if (walk.on) walk.exit(); } });
-  deco = initDecorator({ scene, camera, renderer, orbit: controls, root, hood, stage: stageDesk,
-    redLights: lights.filter(l => l.userData.red) });
-  window.__hw = { THREE, scene, camera, deco, walk, stage: stageDesk, renderer, composer, controls, goTo: n => goTo(info.cameras.find(c => c.name === n), false), lights };
-  applyLighting(); renderer.shadowMap.needsUpdate = true;
-  const clock = new THREE.Clock(); let frame = 0, slow = 0.016, since = 0;
-  renderer.setAnimationLoop(() => {
-    const dt = clock.getDelta();
-    if (walk && walk.on) walk.update(dt); else { controls.update(); tween(); }
-    frameLighting();
-    deco.update();
-    // shadows: every other frame while props are out or being moved, otherwise only when asked
-    if (deco.busy?.() ? frame++ % 2 === 0 : frame++ < 6) renderer.shadowMap.needsUpdate = true;
-    if (envDirty && --envDirty === 0) captureReflections();
-    composer.render();
-    // keep it smooth: if frames run long, trade a little sharpness for speed
-    if (!document.hidden && dt < 0.5) { slow = slow * 0.97 + dt * 0.03; if (++since > 120 && slow > 0.030 && renderer.getPixelRatio() > 0.7) { renderer.setPixelRatio(Math.max(0.7, renderer.getPixelRatio() * 0.8)); resize(); since = 0; slow = 0.02; } }
-  });
-  if (location.hash === '#walk') walk.enter();
-}).catch(e => { document.getElementById('loading').textContent = 'Could not load the scene: ' + e; });
-
-// ------------------------------------------------------------ lighting controls
-const $ = id => document.getElementById(id);
-const PI = Math.PI, glows = new Set(), tmpC = new THREE.Color();
-let day = 0;
-/** Slow things: day/night, fog, exposure. Runs when a slider moves. */
-function applyLighting() {
-  const d = day = +$('day').value;
-  for (const l of lights) if (l.userData.type === 'SUN') { l.intensity = 3.2 * PI * d; l.visible = d > 0.01; }
-  sky.material.uniforms.day.value = d;
-  scene.fog.color.copy(NIGHT_BG).lerp(DAY_BG, d); scene.background.copy(scene.fog.color);
-  scene.fog.density = 0.008 * (1 - d) + 0.0025 * d;
-  scene.userData.day = d;
-  scene.traverse(o => { if (o.userData.nightGlow) o.material.emissiveIntensity = o.userData.nightGlow * (1 - 0.9 * d); });
-  bloom.strength = +$('bloom').value * (1 - 0.8 * d);
-  renderer.toneMappingExposure = +$('exposure').value * (1 - .62 * d);
-  renderer.shadowMap.needsUpdate = true; envDirty = 12;
-}
-/** Every frame: the lighting desk moves the lamps, and the baked bounce, windows and lenses follow them. */
-function frameLighting() {
-  const d = day, R = stageDesk.update(d, +$('redPower').value);
-  baked.uRed.value.copy(R.bounce).multiplyScalar(PI * range.red);
-  baked.uWarm.value.setRGB(1.9, 1.24, .70).multiply(R.warm).multiplyScalar(PI * range.warm * (1 - 0.75 * d));
-  baked.uSky.value.setRGB(.0088, .0122, .0185).multiply(R.sky).multiplyScalar(PI * (1 - d)).add(tmpC.setRGB(.40, .52, .74).multiplyScalar(PI * .8 * d));
-  sky.material.uniforms.tint.value.copy(R.sky);
-  // things you place aren't in the bake: give them an average of the same light
-  hemi.color.setRGB(.010, .0135, .020).multiply(R.sky).add(tmpC.copy(R.bounce).multiplyScalar(.03)).lerp(tmpC.setRGB(.24, .30, .42), d);
-  hemi.groundColor.copy(R.bounce).multiplyScalar(.055).lerp(tmpC.setRGB(.16, .15, .13), d); hemi.intensity = PI;
-  const w = Math.max(R.warm.r, R.warm.g, R.warm.b);
-  for (const m of glows) {
-    const red = m.name === 'spotglass' || m.name === 'led_red';
-    if (m.name === 'spotglass') { const q = Math.max(R.lens.r, R.lens.g, R.lens.b, 1e-5); m.emissive.copy(R.lens).multiplyScalar(1 / q); m.emissiveIntensity = m.userData.power * Math.min(1.5, q); }
-    else m.emissiveIntensity = m.userData.power * (1 - 0.7 * d) * (red ? 1 : w);
-  }
-  scene.environmentIntensity = d > .5 ? 1 : envLevel > 0 ? THREE.MathUtils.clamp((R.bounce.r + R.bounce.g + R.bounce.b + .4) / envLevel, .1, 2.5) : 1;
-  if (envDirty === 1) envLevel = R.bounce.r + R.bounce.g + R.bounce.b + .4;
-}
-let envLevel = 0;
-window.addEventListener('helloween:relight', applyLighting);
-// reflections in the wet street and the window glass: a look around from the middle of the road
-const cubeRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
-const cube = new THREE.CubeCamera(0.2, 320, cubeRT), pmrem = new THREE.PMREMGenerator(renderer); cube.position.set(0.5, 1.1, 12.6);
-let envRT = null;
-function captureReflections() {
-  const tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; const old = scene.environment; scene.environment = null;
-  cube.update(renderer, scene); const rt = pmrem.fromCubemap(cubeRT.texture); renderer.toneMapping = tm;
-  scene.environment = rt.texture; envRT?.dispose(); envRT = rt;
-}
-for (const id of ['day', 'redPower', 'bloom', 'exposure']) $(id).addEventListener('input', applyLighting);
-$('redColor').addEventListener('input', e => stageDesk?.setMain(e.target.value));
-
-// ------------------------------------------------------------ camera presets
-let anim = null, current = null;
-function goTo(c, smooth = true) {
-  if (walk && walk.on) walk.exit();
-  current = c;
-  document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.cam === c.name));
-  const to = { pos: new THREE.Vector3(...c.pos), tgt: new THREE.Vector3(...c.target), fov: c.vfov };
-  if (!smooth) { camera.position.copy(to.pos); controls.target.copy(to.tgt); camera.fov = to.fov;
-    camera.updateProjectionMatrix(); return updatePhoto(); }
-  anim = { t0: performance.now(), from: { pos: camera.position.clone(), tgt: controls.target.clone(), fov: camera.fov }, to };
-  updatePhoto();
-}
-function tween() {
-  if (!anim) return;
-  let t = Math.min(1, (performance.now() - anim.t0) / 1400); const e = t < .5 ? 4*t*t*t : 1 - (-2*t+2)**3/2;
-  camera.position.lerpVectors(anim.from.pos, anim.to.pos, e);
-  controls.target.lerpVectors(anim.from.tgt, anim.to.tgt, e);
-  camera.fov = anim.from.fov + (anim.to.fov - anim.from.fov) * e; camera.updateProjectionMatrix();
-  if (t >= 1) anim = null;
-}
-function updatePhoto() {
-  const img = $('photo'), ok = current && PUBLIC_PHOTOS.has(current.photo);
-  if (ok) img.src = 'photos/' + current.photo.replace('.jpeg', '.jpg');
-  img.style.opacity = ($('showPhoto').checked && ok) ? 0.55 : 0;
-}
-$('showPhoto').addEventListener('change', updatePhoto);
-$('walkBtn').addEventListener('click', () => walk && (walk.on ? walk.exit() : walk.enter()));
-$('paused').addEventListener('click', () => { $('paused').style.display = 'none'; walk.lock(); });
-addEventListener('keydown', e => { if (e.code === 'KeyQ' && walk?.on) walk.exit(); });
-controls.addEventListener('start', () => { anim = null; });
-function buildViews() {
-  const box = $('views');
-  for (const c of info.cameras) {
-    const b = document.createElement('button');
-    b.textContent = LABELS[c.name] || c.name.replace(/_/g, ' '); b.dataset.cam = c.name;
-    b.onclick = () => goTo(c); box.appendChild(b);
-  }
-}
-
-// ------------------------------------------------------------ gallery
-function buildPairs() {
-  const box = $('pairs');
-  const shots = [['Cam_01_Street_Wide','IMG_9899'],['Cam_03_Ritual','IMG_0134'],['Cam_04_Horned_Figure','IMG_0135'],
-    ['Cam_05_Low_Angle','IMG_0137'],['Cam_08_Overhead','IMG_0140'],
-    ['Cam_01_Street_Wide','day'],['Cam_03_Ritual','day']];
-  const wide = document.createElement('div'); wide.className = 'wide'; box.before(wide);
-  for (const [f, t] of [['Yard', 'Ten worshippers at the stone altar'], ['Porch', 'The porch'], ['Hero', 'From across the street'], ['Side', 'The side nobody photographed (invented)']])
-    wide.insertAdjacentHTML('beforeend', `<figure><img loading="lazy" src="renders/${f}.jpg?v=20" alt="${t}"><figcaption>${t}</figcaption></figure>`);
-  for (const [r, p] of shots) {
-    const f = document.createElement('figure');
-    const right = p === 'day' ? `renders/${r}_day.jpg?v=20` : `photos/${p}.jpg`;
-    f.innerHTML = `<div class="pair"><img loading="lazy" src="renders/${r}.jpg?v=20" alt="render">` +
-      `<img loading="lazy" src="${right}" alt=""></div>` +
-      `<figcaption>${LABELS[r]} · ${p === 'day' ? 'night and day' : 'render vs photo'}</figcaption>`;
-    box.appendChild(f);
-  }
-  for (const b of [box, wide]) b.addEventListener('click', e => { if (e.target.tagName === 'IMG') {
-    $('lightbox').querySelector('img').src = e.target.src; $('lightbox').style.display = 'grid'; } });
-  $('lightbox').onclick = () => $('lightbox').style.display = 'none';
-}
-</script>
+<script type="module" src="app.js?v=22"></script>
 </body>
 </html>

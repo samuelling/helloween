@@ -1,6 +1,6 @@
-// Helloween decorator: a drawer of bizarre props + a light rig. Place anything on any surface, move /
-// rotate / scale it with a gizmo, pose rigged props joint by joint (the articulator), and save,
-// load or share the layout.
+// Helloween decorator: place props and lamps on any surface, move / turn / resize them with a gizmo,
+// pose rigged props joint by joint, and save, load or share the layout.
+// No interface in here: ui.js draws the bench and calls the functions returned at the bottom.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -8,29 +8,30 @@ import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { initRig, applyPreset, presetsFor, capturePose, applyPose } from './poses.js?v=20';
 
-const LIGHTS = {
-  spot:     { name: 'Spotlight', icon: '🔦', type: 'spot', color: '#ff2a12', intensity: 260, angle: 22, penumbra: 0.4, desc: 'Aimable ground spot. Rotate it to aim.' },
-  flood:    { name: 'Floodlight', icon: '💡', type: 'spot', color: '#ff1c0c', intensity: 700, angle: 55, penumbra: 0.7, desc: 'Wide wash for walls and porches.' },
-  uplight:  { name: 'Uplight', icon: '⬆️', type: 'spot', color: '#ff2a12', intensity: 120, angle: 28, penumbra: 0.5, up: true, desc: 'Small can that grazes up a prop or column.' },
-  beam:     { name: 'Searchlight beam', icon: '🔆', type: 'spot', color: '#bfe0ff', intensity: 900, angle: 5, penumbra: 0.2, beam: true, effect: 'sweep', desc: 'Narrow beam with a visible cone. Sweeps the sky.' },
-  orb:      { name: 'Glowing orb', icon: '🔮', type: 'point', color: '#7a3cff', intensity: 25, orb: true, effect: 'pulse', desc: 'Floating point light with a glowing sphere.' },
-  torch:    { name: 'Tiki torch', icon: '🔥', type: 'point', color: '#ff8a2a', intensity: 18, torch: true, effect: 'flicker', desc: 'Flickering firelight on a pole.' },
-  strobe:   { name: 'Strobe', icon: '⚡', type: 'spot', color: '#ffffff', intensity: 900, angle: 50, penumbra: 0.3, effect: 'strobe', desc: 'Strobe flash.' },
-  cycle:    { name: 'Colour wash', icon: '🌈', type: 'spot', color: '#ff00aa', intensity: 500, angle: 45, penumbra: 0.6, effect: 'cycle', desc: 'Wash that slowly cycles hue.' },
-  hellfire: { name: 'Hellfire pit', icon: '🔥', type: 'point', color: '#ff2e08', intensity: 45, pit: true, effect: 'flicker', desc: 'Glowing pit of coals that throws a low, red, flickering light.' },
-  blacklight:{ name: 'Blacklight', icon: '🟣', type: 'spot', color: '#6a1cff', intensity: 450, angle: 40, penumbra: 0.6, desc: 'Violet UV-style wash. Bone and pale robes glow under it.' },
-  bloodmoon:{ name: 'Blood moon', icon: '🌑', type: 'bloodmoon', desc: 'Huge red moon over the house; turns the night sky and fog crimson.' },
-  chant:    { name: 'Coven chant', icon: '🕯️', type: 'chant', desc: 'Low droning choir that gets louder as you walk toward it. Click once to enable sound.' },
-  lightning:{ name: 'Lightning storm', icon: '🌩️', type: 'lightning', desc: 'Random lightning flashes across the whole sky.' },
-  fog:      { name: 'Ground fog', icon: '🌫️', type: 'fog', color: '#b9c2d0', radius: 3, desc: 'A low patch of drifting fog.' },
+export const LIGHTS = {
+  spot:     { name: 'Spotlight', type: 'spot', color: '#ff2a12', intensity: 260, angle: 22, penumbra: 0.4, desc: 'Aimable ground spot. Rotate it to aim.' },
+  flood:    { name: 'Floodlight', type: 'spot', color: '#ff1c0c', intensity: 700, angle: 55, penumbra: 0.7, desc: 'Wide wash for walls and porches.' },
+  uplight:  { name: 'Uplight', type: 'spot', color: '#ff2a12', intensity: 120, angle: 28, penumbra: 0.5, up: true, desc: 'Small can that grazes up a prop or column.' },
+  beam:     { name: 'Searchlight beam', type: 'spot', color: '#bfe0ff', intensity: 900, angle: 5, penumbra: 0.2, beam: true, effect: 'sweep', desc: 'Narrow beam with a visible cone. Sweeps the sky.' },
+  orb:      { name: 'Glowing orb', type: 'point', color: '#7a3cff', intensity: 25, orb: true, effect: 'pulse', desc: 'Floating point light with a glowing sphere.' },
+  torch:    { name: 'Tiki torch', type: 'point', color: '#ff8a2a', intensity: 18, torch: true, effect: 'flicker', desc: 'Flickering firelight on a pole.' },
+  strobe:   { name: 'Strobe', type: 'spot', color: '#ffffff', intensity: 900, angle: 50, penumbra: 0.3, effect: 'strobe', desc: 'Strobe flash.' },
+  cycle:    { name: 'Colour wash', type: 'spot', color: '#ff00aa', intensity: 500, angle: 45, penumbra: 0.6, effect: 'cycle', desc: 'Wash that slowly cycles hue.' },
+  hellfire: { name: 'Hellfire pit', type: 'point', color: '#ff2e08', intensity: 45, pit: true, effect: 'flicker', desc: 'Glowing pit of coals that throws a low, red, flickering light.' },
+  blacklight:{ name: 'Blacklight', type: 'spot', color: '#6a1cff', intensity: 450, angle: 40, penumbra: 0.6, desc: 'Violet UV-style wash. Bone and pale robes glow under it.' },
+  bloodmoon:{ name: 'Blood moon', type: 'bloodmoon', desc: 'Huge red moon over the house; turns the night sky and fog crimson.' },
+  chant:    { name: 'Coven chant', type: 'chant', desc: 'Low droning choir that gets louder as you walk toward it. Click once to enable sound.' },
+  lightning:{ name: 'Lightning storm', type: 'lightning', desc: 'Random lightning flashes across the whole sky.' },
+  fog:      { name: 'Ground fog', type: 'fog', color: '#b9c2d0', radius: 3, desc: 'A low patch of drifting fog.' },
 };
-const EFFECTS = ['steady', 'flicker', 'pulse', 'strobe', 'cycle', 'sweep'];
+export const EFFECTS = ['steady', 'flicker', 'pulse', 'strobe', 'cycle', 'sweep'];
 const ORIGINAL_GROUPS = {
   'Skeletons': /^(Porch_)?Skeleton_/, 'Girls': /^Girl_/, 'Antler staves': /^Stave_/, 'Cairn': /^Cairn_/,
   'Horned figure + candles': /^(Horned_Figure|Oryx|LED_Candle|Candle)/, 'Porch props': /^(Rocking_Chair|Wreath|Ram_Horns|Star_Lantern|Hanging_Baskets)/,
 };
 
 export function initDecorator(ctx) {
+  const emit = () => ctx.onChange?.(), say = t => ctx.say?.(t);
   const { scene, camera, renderer, orbit, root: house, hood, redLights } = ctx;
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const cache = {}, catalog = {};
@@ -42,95 +43,12 @@ export function initDecorator(ctx) {
   let lightning = null, uid = 1;
   const undo = [], redo = [];
 
-  // ------------------------------------------------------------------ UI
-  const css = document.createElement('style');
-  css.textContent = `
-  #decor { position:absolute; left:12px; top:12px; bottom:12px; width:300px; display:none; flex-direction:column;
-    background:rgba(10,8,10,.86); border:1px solid #2a2226; border-radius:10px; backdrop-filter:blur(6px);
-    font:13px/1.35 system-ui,sans-serif; color:#eee6df; z-index:5; }
-  body.decorating #decor { display:flex; } body.decorating header, body.decorating #hint { display:none; }
-  #decor .top { display:flex; gap:4px; padding:10px 10px 6px; flex-wrap:wrap; }
-  #decor .top button, #insp button, #decor select { all:unset; cursor:pointer; padding:4px 8px; border:1px solid #3a3034;
-    border-radius:6px; font-size:12px; background:#151013; }
-  #decor .top button:hover, #insp button:hover { border-color:#ff3b2a; }
-  #decor .tabs { display:flex; flex-wrap:wrap; gap:3px; padding:0 10px 6px; }
-  #decor .tabs span { cursor:pointer; padding:3px 7px; border-radius:20px; font-size:11px; background:#1b1518; color:#bdb2ab; }
-  #decor .tabs span.on { background:#ff3b2a; color:#000; font-weight:600; }
-  #decor .grid { flex:1; overflow:auto; display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; padding:4px 10px 10px; align-content:start; }
-  #decor .item { cursor:pointer; border:1px solid #2a2226; border-radius:7px; overflow:hidden; background:#120e10; text-align:center; }
-  #decor .item:hover, #decor .item.on { border-color:#ff3b2a; }
-  #decor .item img { width:100%; aspect-ratio:1; display:block; object-fit:cover; }
-  #decor .item .ic { font-size:34px; line-height:78px; }
-  #decor .item div { font-size:10.5px; padding:3px 2px 4px; color:#d8cfc8; }
-  #insp { border-top:1px solid #2a2226; padding:10px; max-height:46%; overflow:auto; }
-  #insp h4 { margin:0 0 6px; font:600 13px system-ui; color:#fff; }
-  #insp .row { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:5px 0; font-size:12px; }
-  #insp .btns { display:flex; flex-wrap:wrap; gap:4px; margin:6px 0; }
-  #insp button.on { background:#ff3b2a; color:#000; border-color:#ff3b2a; }
-  #insp input[type=range] { width:140px; accent-color:#ff3b2a; }
-  #insp .muted, #decor .muted { color:#8d8580; font-size:11px; }
-  #decorBtn { all:unset; cursor:pointer; display:block; box-sizing:border-box; width:100%; text-align:center; margin:0 0 12px; padding:9px 0; border-radius:8px;
-    border:1px solid #ff3b2a; color:#ff3b2a; font:700 14px system-ui; }
-  body.decorating #decorBtn { background:#ff3b2a; color:#000; }
-  #placeHint { position:absolute; left:50%; top:14px; transform:translateX(-50%); padding:7px 12px; border-radius:8px;
-    background:rgba(0,0,0,.7); font:12px system-ui; color:#fff; display:none; z-index:6; }
-  @media (max-width:700px) { #decor { width:auto; right:12px; bottom:auto; height:48vh; } }`;
-  document.head.appendChild(css);
-  const panel = document.createElement('div');
-  panel.id = 'decor';
-  panel.innerHTML = `
-    <div class="top">
-      <button data-a="undo" title="Ctrl/⌘+Z">↶ Undo</button><button data-a="redo" title="Ctrl/⌘+Shift+Z">↷</button>
-      <button data-a="share">🔗 Share</button><button data-a="export">⬇ Save file</button>
-      <button data-a="import">⬆ Load</button><button data-a="clear">🗑 Clear</button>
-      <button data-a="originals">👁 Originals</button>
-    </div>
-    <div class="tabs"></div><div class="grid"></div><div id="insp"><span class="muted">Pick something from the drawer,
-    then click anywhere (lawn, porch, roof) to place it. Click a placed item to edit it.<br><br>
-    <b>Keys:</b> W move · E rotate · R scale · D duplicate · G drop to ground · Del delete · Esc deselect</span></div>
-    <input type="file" accept=".json,application/json" style="display:none">`;
-  document.getElementById('stage').appendChild(panel);
-  const hint = document.createElement('div'); hint.id = 'placeHint';
-  document.getElementById('stage').appendChild(hint);
-  const insp = panel.querySelector('#insp');
-  const fileIn = panel.querySelector('input[type=file]');
-
-  const btn = document.createElement('button');
-  btn.id = 'decorBtn'; btn.textContent = '🎃 Decorate';
-  const wb = document.getElementById('walkBtn'); wb.after(btn);
-  btn.onclick = () => setDecorating(!document.body.classList.contains('decorating'));
-
+  /** Editing is on while the bench shows a step that touches the yard. Off means clicks only turn the camera. */
   function setDecorating(on) {
     document.body.classList.toggle('decorating', on);
-    btn.textContent = on ? '✓ Done decorating' : '🎃 Decorate';
     if (!on) { select(null); cancelPlace(); }
   }
-
-  // ------------------------------------------------------------------ catalog + drawer
-  let tab = 'Occult';
-  async function loadCatalog() {
-    const c = await fetch('props/catalog.json?v=20').then(r => r.json());
-    Object.assign(catalog, c);
-    const cats = [...new Set(Object.values(c).map(p => p.cat))];
-    const order = ['Occult', 'Bones', 'Creatures', 'Ghouls', 'Graveyard', 'Spooky stuff', 'Lights', 'Effects', '2026 display'];
-    const tabs = order.filter(t => cats.includes(t) || t === 'Lights' || t === 'Effects');
-    panel.querySelector('.tabs').innerHTML = tabs.map(t => `<span data-t="${t}">${t}</span>`).join('');
-    panel.querySelectorAll('.tabs span').forEach(s => s.onclick = () => { tab = s.dataset.t; drawGrid(); });
-    drawGrid();
-  }
-  function drawGrid() {
-    panel.querySelectorAll('.tabs span').forEach(s => s.classList.toggle('on', s.dataset.t === tab));
-    const g = panel.querySelector('.grid');
-    let items;
-    const FX = ['fog', 'lightning', 'bloodmoon', 'chant'];
-    if (tab === 'Lights') items = Object.entries(LIGHTS).filter(([k]) => !FX.includes(k));
-    else if (tab === 'Effects') items = Object.entries(LIGHTS).filter(([k]) => FX.includes(k));
-    else items = Object.entries(catalog).filter(([, p]) => p.cat === tab);
-    g.innerHTML = items.map(([k, p]) => `<div class="item" data-k="${k}" title="${(p.desc || '').replace(/"/g, '')}">` +
-      (p.thumb ? `<img src="${p.thumb}" loading="lazy">` : `<div class="ic">${p.icon}</div>`) +
-      `<div>${p.name}${p.rig ? ' 🦴' : ''}</div></div>`).join('');
-    g.querySelectorAll('.item').forEach(el => el.onclick = () => startPlace(el.dataset.k));
-  }
+  async function loadCatalog() { Object.assign(catalog, await fetch('props/catalog.json?v=20').then(r => r.json())); }
 
   // ------------------------------------------------------------------ building instances
   async function getGLTF(id) {
@@ -364,32 +282,33 @@ export function initDecorator(ctx) {
   const isGizmo = o => { for (let p = o; p; p = p.parent) if (p === ghost) return true; return false; };
   const surfaces = () => [house, ...(hood ? [hood.group] : []), decor];
 
-  async function startPlace(key) {
-    cancelPlace();
-    select(null);
-    placing = key;
-    panel.querySelectorAll('.item').forEach(el => el.classList.toggle('on', el.dataset.k === key));
-    hint.style.display = 'block';
-    hint.textContent = 'Click to place · Shift-click to place several · Esc to cancel';
-    ghost = LIGHTS[key] ? makeLight(key, { ghost: true }) : await makeProp(key);
-    if (placing !== key) return;
-    ghost.traverse(o => { if (o.isMesh && o.material && !o.material.isShaderMaterial) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.55; } });
-    ghost.visible = false;
-    scene.add(ghost);
+  let ghostReady = Promise.resolve();
+  function startPlace(key) {
+    cancelPlace(true); select(null, true);
+    placing = key; emit();
+    return ghostReady = (async () => {
+      let g;
+      try { g = LIGHTS[key] ? makeLight(key, { ghost: true }) : await makeProp(key); }
+      catch (e) { if (placing === key) cancelPlace(); say("That piece didn't load. Check your connection and try again."); return; }
+      if (placing !== key || ghost) return;
+      g.traverse(o => { if (o.isMesh && o.material && !o.material.isShaderMaterial) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.55; } });
+      ghost = g; ghost.visible = false; scene.add(ghost);
+    })();
   }
-  function cancelPlace() {
-    placing = null; hint.style.display = 'none';
-    panel.querySelectorAll('.item').forEach(el => el.classList.remove('on'));
+  function cancelPlace(quiet) {
+    placing = null;
     if (ghost) { ghost.removeFromParent(); disposeLights(ghost); ghost = null; }
+    if (!quiet) emit();
   }
   function disposeLights(o) { o.traverse(x => { if (x.isLight && x.shadow?.map) x.shadow.map.dispose(); }); o.userData.dispose?.(); }
 
   const el = renderer.domElement;
   let down = null;
-  el.addEventListener('pointermove', e => {
-    if (!placing || !ghost) return;
+  /** move the see-through copy under the pointer; false when there's nothing there to stand on */
+  function aim(e) {
+    if (!placing || !ghost) return false;
     const h = pick(e, surfaces().filter(s => s !== decor))[0];
-    if (!h) { ghost.visible = false; return; }
+    if (!h) { ghost.visible = false; return false; }
     ghost.visible = true;
     ghost.position.copy(h.point);
     if (catalog[placing]?.decal && h.face) {
@@ -401,22 +320,32 @@ export function initDecorator(ctx) {
       const toCam = camera.position.clone().sub(h.point); toCam.y = 0;
       ghost.rotation.set(0, Math.atan2(toCam.x, toCam.z), 0);
     }
-  });
+    return true;
+  }
+  /** put the held piece down where the pointer is. keep = stay ready to place another. */
+  async function place(e, keep) {
+    const key = placing, at = { clientX: e.clientX, clientY: e.clientY }; if (!key) return;
+    await ghostReady;
+    if (placing !== key) return;
+    if (!aim(at)) { say('Nothing to stand it on there. Aim at the lawn, the porch or a wall.'); return; }
+    const pos = ghost.position.clone(), q = ghost.quaternion.clone();
+    if (!keep) cancelPlace(true);
+    const obj = LIGHTS[key] ? makeLight(key) : await makeProp(key);
+    obj.position.copy(pos); obj.quaternion.copy(q);
+    if (obj.userData.kind === 'light' && obj.userData.head && !LIGHTS[key].up) aimAtHouse(obj);
+    decor.add(obj);
+    if (obj.userData.rig) groundSnap(obj);
+    commit();
+    if (!keep) select(obj); else emit();
+    return obj;
+  }
+  el.addEventListener('pointermove', aim);
   el.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
-  el.addEventListener('pointerup', async e => {
-    if (!document.body.classList.contains('decorating') || !down) return;
-    if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5 || tc.dragging) return;
-    if (placing && ghost && ghost.visible) {
-      const key = placing, pos = ghost.position.clone(), q = ghost.quaternion.clone();
-      const obj = LIGHTS[key] ? makeLight(key) : await makeProp(key);
-      obj.position.copy(pos); obj.quaternion.copy(q);
-      if (obj.userData.kind === 'light' && obj.userData.head && !LIGHTS[key].up) aimAtHouse(obj);
-      decor.add(obj);
-      if (obj.userData.rig) groundSnap(obj);
-      commit();
-      if (!e.shiftKey) { cancelPlace(); select(obj); }
-      return;
-    }
+  el.addEventListener('pointerup', e => {
+    const d = down; down = null;
+    if (!document.body.classList.contains('decorating') || !d || e.button) return;
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || tc.dragging) return;
+    if (placing) { place(e, e.shiftKey); return; }
     if (poseMode && selected?.userData.rig) {
       const hs = pick(e, [jointGroup]);
       if (hs[0]) { selectJoint(hs[0].object.userData.bone); return; }
@@ -436,66 +365,27 @@ export function initDecorator(ctx) {
   tc.addEventListener('dragging-changed', e => { orbit.enabled = !e.value; if (!e.value) commit(); });
   tc.addEventListener('objectChange', () => { if (jointSel) markPosed(); });
 
-  function select(o) {
+  function select(o, quiet) {
     if (jointGroup.parent) jointGroup.removeFromParent();
     poseMode = false; jointSel = null;
     selected = o;
     if (o) { tc.setSpace('world'); tc.setMode(tc.mode === 'rotate' && o.userData.kind === 'prop' ? 'rotate' : 'translate'); tc.attach(o); }
     else tc.detach();
-    drawInspector();
+    if (!quiet) emit();
   }
 
-  function drawInspector() {
-    if (!selected) {
-      insp.innerHTML = `<span class="muted">Pick something from the drawer, then click anywhere (lawn, porch, roof) to place it.
-        Click a placed item to edit it.<br><br><b>Keys:</b> W move · E rotate · R scale · D duplicate · G drop to ground · Del delete · Esc deselect</span>`;
-      return;
-    }
-    const u = selected.userData;
-    const title = u.kind === 'prop' ? catalog[u.id].name : LIGHTS[u.lkind].name;
-    let h = `<h4>${title}</h4><div class="btns">
-      <button data-m="translate" class="${tc.mode === 'translate' && !poseMode ? 'on' : ''}">Move</button>
-      <button data-m="rotate" class="${tc.mode === 'rotate' && !poseMode ? 'on' : ''}">Rotate</button>
-      <button data-m="scale" class="${tc.mode === 'scale' && !poseMode ? 'on' : ''}">Scale</button>
-      <button data-a="dup">Duplicate</button><button data-a="ground">Drop</button><button data-a="del">Delete</button></div>`;
-    if (u.kind === 'prop' && u.rig) {
-      const rk = catalog[u.id].rig;
-      h += `<div class="row"><b>Articulator</b><button data-a="pose" class="${poseMode ? 'on' : ''}">${poseMode ? 'Posing…' : 'Pose joints'}</button></div>
-        <div class="row">Preset <select data-a="preset"><option value="">choose…</option>${presetsFor(rk).map(p => `<option>${p}</option>`).join('')}</select></div>
-        <div class="muted">${poseMode ? (jointSel ? `Rotating <b>${jointSel.name}</b>. Drag the rings. Click another joint dot to switch.` : 'Click a joint dot, then drag the rings to bend it.') : 'Pose joints shows a dot on every joint.'}</div>
-        ${poseMode ? '<div class="btns"><button data-a="resetjoint">Reset joint</button><button data-a="resetall">Reset whole pose</button></div>' : ''}`;
-    }
-    if (u.kind === 'light') {
-      const L = LIGHTS[u.lkind];
-      if (u.light || L.type === 'fog') h += `<div class="row">Colour <input type="color" data-p="color" value="${u.color}"></div>`;
-      if (u.light) {
-        h += `<div class="row">Brightness <input type="range" data-p="intensity" min="0" max="${L.type === 'point' ? 120 : 2500}" step="1" value="${u.intensity}"></div>`;
-        if (u.light.isSpotLight) h += `<div class="row">Cone angle <input type="range" data-p="angle" min="2" max="80" step="1" value="${u.angle}"></div>
-          <div class="row">Soft edge <input type="range" data-p="penumbra" min="0" max="1" step="0.01" value="${u.penumbra}"></div>
-          <div class="row">Visible beam <input type="checkbox" data-p="beam" ${u.beam ? 'checked' : ''}></div>
-          <div class="row">Cast shadows <input type="checkbox" data-p="shadow" ${u.shadow ? 'checked' : ''}></div>
-          <div class="muted">Rotate the light to aim it.</div>`;
-        h += `<div class="row">Effect <select data-p="effect">${EFFECTS.map(f => `<option ${f === u.effect ? 'selected' : ''}>${f}</option>`).join('')}</select></div>`;
-      }
-      if (L.type === 'fog') h += `<div class="row">Spread <input type="range" data-p="radius" min="1" max="8" step="0.5" value="${u.radius}"></div>`;
-    }
-    if (u.kind === 'prop') h += `<div class="muted">${catalog[u.id].desc || ''}</div>`;
-    insp.innerHTML = h;
-    insp.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { exitPose(); tc.attach(selected); tc.setMode(b.dataset.m); tc.setSpace(b.dataset.m === 'translate' ? 'world' : 'local'); drawInspector(); });
-    insp.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => action(b.dataset.a));
-    const pre = insp.querySelector('select[data-a=preset]');
-    if (pre) pre.onchange = () => { if (pre.value) { setPreset(selected, pre.value); } };
-    insp.querySelectorAll('[data-p]').forEach(inp => {
-      const ev = inp.type === 'checkbox' || inp.tagName === 'SELECT' ? 'change' : 'input';
-      inp.addEventListener(ev, () => {
-        const k = inp.dataset.p;
-        u[k] = inp.type === 'checkbox' ? inp.checked : inp.type === 'range' ? +inp.value : inp.value;
-        if (k === 'shadow' && u.shadow && shadowCount() > 4) { u.shadow = false; inp.checked = false; alert('Up to 4 shadow-casting lights keeps it smooth.'); }
-        if (k === 'radius') { selected.children.forEach(c => c.name === 'FogPatch' && selected.remove(c)); selected.add(fogPatch(u)); }
-        applyLightProps(selected);
-      });
-      inp.addEventListener('change', commit);
-    });
+  function setMode(m) {
+    if (!selected) return;
+    if (poseMode) exitPose();
+    tc.attach(selected); tc.setMode(m); tc.setSpace(m === 'translate' ? 'world' : 'local'); emit();
+  }
+  /** change one property of the selected lamp */
+  function setProp(k, v) {
+    const u = selected?.userData; if (!u) return;
+    if (k === 'shadow' && v && shadowCount() >= 4) { say('Four shadow-casting lamps is the limit. Turn one off first.'); emit(); return; }
+    u[k] = v;
+    if (k === 'radius') { selected.children.filter(c => c.name === 'FogPatch').forEach(c => selected.remove(c)); selected.add(fogPatch(u)); }
+    applyLightProps(selected);
   }
   const shadowCount = () => decor.children.filter(o => o.userData.shadow).length;
 
@@ -504,7 +394,7 @@ export function initDecorator(ctx) {
     if (a === 'del') { const s = selected; select(null); disposeLights(s); s.removeFromParent(); commit(); }
     if (a === 'dup') duplicate();
     if (a === 'ground') { groundSnap(selected); commit(); }
-    if (a === 'pose') { poseMode ? exitPose() : enterPose(); drawInspector(); }
+    if (a === 'pose') { poseMode ? exitPose() : enterPose(); emit(); }
     if (a === 'resetjoint' && jointSel) { jointSel.quaternion.copy(jointSel.userData.rest); commit(); }
     if (a === 'resetall') { setPreset(selected, presetsFor(catalog[selected.userData.id].rig)[0]); }
   }
@@ -555,7 +445,7 @@ export function initDecorator(ctx) {
     jointSel = b;
     jointGroup.children.forEach(s => s.material = s.userData.bone === b ? jointOn : jointMat);
     tc.attach(b); tc.setMode('rotate'); tc.setSpace('local');
-    drawInspector();
+    emit();
   }
   function markPosed() { selected.userData.posed = true; selected.userData.posedStamp = (selected.userData.posedStamp || 0) + 1; }
   function setPreset(o, name) {
@@ -584,17 +474,8 @@ export function initDecorator(ctx) {
     dispatchEvent(new Event('helloween:relight'));
     if (show) hiddenGroups.delete('Red lights'); else hiddenGroups.add('Red lights');
   }
-  function originalsMenu() {
-    select(null);
-    const groups = [...Object.keys(ORIGINAL_GROUPS), 'Red lights'];
-    insp.innerHTML = `<h4>Original 2026 display</h4><div class="muted">Hide the pieces you want to replace.</div>` +
-      groups.map(g => `<div class="row">${g}<input type="checkbox" data-g="${g}" ${hiddenGroups.has(g) ? '' : 'checked'}></div>`).join('') +
-      `<div class="btns"><button data-x="none">Hide all</button><button data-x="all">Show all</button></div>`;
-    insp.querySelectorAll('input[data-g]').forEach(c => c.onchange = () => { c.dataset.g === 'Red lights' ? setRedLights(c.checked) : setOriginal(c.dataset.g, c.checked); commit(); });
-    insp.querySelectorAll('button[data-x]').forEach(b => b.onclick = () => {
-      groups.forEach(g => g === 'Red lights' ? setRedLights(b.dataset.x === 'all') : setOriginal(g, b.dataset.x === 'all'));
-      originalsMenu(); commit(); });
-  }
+  const ORIGINALS = [...Object.keys(ORIGINAL_GROUPS), 'Red lights'];
+  function showOriginal(g, on) { g === 'Red lights' ? setRedLights(on) : setOriginal(g, on); commit(); emit(); }
 
   // ------------------------------------------------------------------ serialize / undo / share
   const r4 = v => +v.toFixed(4);
@@ -642,12 +523,12 @@ export function initDecorator(ctx) {
       const show = !(state.hidden || []).includes(g);
       g === 'Red lights' ? setRedLights(show) : setOriginal(g, show);
     }
-    building = false;
+    building = false; emit();
   }
   function commit() {
     if (building) return;
     const s = JSON.stringify(serialize());
-    if (undo[undo.length - 1] !== s) { undo.push(s); if (undo.length > 60) undo.shift(); redo.length = 0; }
+    if (undo[undo.length - 1] !== s) { undo.push(s); if (undo.length > 60) undo.shift(); redo.length = 0; emit(); }
     try { localStorage.setItem('helloween-layout', s); } catch (e) {}
   }
   async function doUndo() { if (undo.length < 2) return; redo.push(undo.pop()); await load(JSON.parse(undo[undo.length - 1])); persist(); }
@@ -667,36 +548,27 @@ export function initDecorator(ctx) {
     return new Response(ds).text();
   }
 
-  panel.querySelector('.top').addEventListener('click', async e => {
-    const a = e.target.dataset.a; if (!a) return;
-    if (a === 'undo') doUndo();
-    if (a === 'redo') doRedo();
-    if (a === 'clear' && confirmClear()) { await load({ items: [], hidden: [] }); commit(); }
-    if (a === 'export') {
-      const blob = new Blob([JSON.stringify(serialize(true), null, 1)], { type: 'application/json' });
-      const aEl = document.createElement('a'); aEl.href = URL.createObjectURL(blob); aEl.download = 'helloween-layout.json'; aEl.click();
-    }
-    if (a === 'import') fileIn.click();
-    if (a === 'originals') originalsMenu();
-    if (a === 'share') {
-      const url = location.origin + location.pathname + '#d=' + await toB64(JSON.stringify(serialize(true)));
-      try { await navigator.clipboard.writeText(url); e.target.textContent = '✓ Link copied'; }
-      catch (err) { prompt('Copy this link:', url); }
-      setTimeout(() => e.target.textContent = '🔗 Share', 2000);
-    }
-  });
-  const confirmClear = () => { insp.innerHTML = '<span class="muted">Cleared. Undo brings it back.</span>'; return true; };
-  fileIn.onchange = async () => { const f = fileIn.files[0]; if (!f) return; const st = JSON.parse(await f.text()); await load(st); ctx.stage?.load(st.stage); commit(); fileIn.value = ''; };
+  async function clear() { await load({ items: [], hidden: [] }); commit(); say('The yard is back to how we built it. Undo brings your pieces back.'); }
+  function exportFile() {
+    const blob = new Blob([JSON.stringify(serialize(true), null, 1)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'helloween-layout.json'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  async function importFile(f) {
+    let st; try { st = JSON.parse(await f.text()); if (!st || !Array.isArray(st.items)) throw 0; } catch (e) { say("That isn't a Helloween yard file. Look for one named helloween-layout.json."); return; }
+    await load(st); ctx.stage?.load(st.stage); commit(); say('Yard opened.');
+  }
+  const shareUrl = async () => location.origin + location.pathname + '#d=' + await toB64(JSON.stringify(serialize(true)));
 
   // ------------------------------------------------------------------ keys
   addEventListener('keydown', e => {
     if (!document.body.classList.contains('decorating') || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) return;
     const mod = e.metaKey || e.ctrlKey;
     if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); return; }
-    if (e.key === 'Escape') { if (placing) cancelPlace(); else if (poseMode) { exitPose(); drawInspector(); } else select(null); }
+    if (e.key === 'Escape') { if (placing) cancelPlace(); else if (poseMode) { exitPose(); emit(); } else select(null); }
     if (!selected) return;
     const k = e.key.toLowerCase();
-    if (k === 'w' || k === 'e' || k === 'r') { exitPose(); tc.attach(selected); tc.setMode({ w: 'translate', e: 'rotate', r: 'scale' }[k]); tc.setSpace(k === 'w' ? 'world' : 'local'); drawInspector(); }
+    if (k === 'w' || k === 'e' || k === 'r') setMode({ w: 'translate', e: 'rotate', r: 'scale' }[k]);
     if (k === 'd' && !mod) duplicate();
     if (mod && k === 'd') { e.preventDefault(); duplicate(); }
     if (k === 'g') { groundSnap(selected); commit(); }
@@ -782,9 +654,18 @@ export function initDecorator(ctx) {
     if (!state) { try { state = JSON.parse(localStorage.getItem('helloween-layout') || 'null'); } catch (e) {} }
     if (state) { await load(state); if (state.stage) ctx.stage?.load(state.stage); }
     commit();
-    if (m) setDecorating(false);
   })();
 
-  return { update, ready, setDecorating, busy: () => decor.children.length > 0 || !!ghost || !!selected, get decorating() { return document.body.classList.contains('decorating'); },
-           exitForWalk: () => { setDecorating(false); }, decor };
+  const info = o => ({ uid: o.userData.uid, kind: o.userData.kind, id: o.userData.id || o.userData.lkind, rig: !!o.userData.rig,
+    name: o.userData.kind === 'prop' ? catalog[o.userData.id].name : LIGHTS[o.userData.lkind].name });
+  return { update, ready, setDecorating, decor, catalog, startPlace, cancelPlace, aim, place, select, setMode, setProp, action, clear, exportFile, importFile, shareUrl,
+    undo: doUndo, redo: doRedo, commit, ORIGINALS, showOriginal, isShown: g => !hiddenGroups.has(g),
+    busy: () => decor.children.length > 0 || !!ghost || !!selected,
+    items: () => decor.children.map(info), pickItem: id => select(decor.children.find(o => o.userData.uid === id) || null),
+    presets: () => (selected?.userData.rig ? presetsFor(catalog[selected.userData.id].rig) : []), setPreset: n => selected?.userData.rig && setPreset(selected, n),
+    joints: () => selected?.userData.rig?.order || [], pickJoint: n => { if (!poseMode) enterPose(); selectJoint(selected.userData.rig.bones[n]); },
+    get placing() { return placing; }, get placingName() { return placing && (catalog[placing] || LIGHTS[placing]).name; },
+    get selected() { return selected; }, get selectedInfo() { return selected && { ...info(selected), type: LIGHTS[selected.userData.lkind]?.type, u: selected.userData, desc: catalog[selected.userData.id]?.desc }; },
+    get mode() { return poseMode ? 'pose' : tc.mode; }, get posing() { return poseMode; }, get joint() { return jointSel?.name || null; },
+    get canUndo() { return undo.length > 1; }, get canRedo() { return redo.length > 0; } };
 }

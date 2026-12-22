@@ -1777,17 +1777,17 @@
  "horned_figure": {
   "name": "Horned figure",
   "cat": "2026 display",
-  "desc": "Long-haired mannequin in a tan gown, face hidden behind a hanging oryx skull with ringed horns.",
+  "desc": "Long-haired mannequin in a thin cotton nightgown, face hidden behind a hanging oryx skull with ringed horns.",
   "id": "horned_figure",
   "file": "props/horned_figure.glb",
   "thumb": "props/thumbs/horned_figure.jpg",
   "size": [
-   0.76,
+   0.65,
    2.91,
    0.56
   ],
-  "tris": 106593,
-  "kb": 2157,
+  "tris": 128499,
+  "kb": 2290,
   "hq": true,
   "order": 6
  },

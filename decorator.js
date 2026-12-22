@@ -51,7 +51,7 @@ export function initDecorator(ctx) {
     document.body.classList.toggle('decorating', on);
     if (!on) { select(null); cancelPlace(); }
   }
-  async function loadCatalog() { Object.assign(catalog, await fetch('props/catalog.json?v=20').then(r => r.json())); }
+  async function loadCatalog() { Object.assign(catalog, await fetch('props/catalog.json?v=26').then(r => r.json())); }
 
   // ------------------------------------------------------------------ building instances
   async function getGLTF(id) {

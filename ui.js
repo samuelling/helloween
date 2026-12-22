@@ -2,7 +2,7 @@
 // selected, and a workshop with every control. All drawing of controls happens here; app.js, decorator.js and
 // stage.js do the work and call refresh() when something changes.
 import * as THREE from 'three';
-import { LIGHTS, EFFECTS } from './decorator.js?v=25';
+import { LIGHTS, EFFECTS } from './decorator.js?v=26';
 import { MOODS, PARTS } from './sound.js?v=25';
 import { LOOKS, GROUPS, FX } from './stage.js?v=23';
 import { TIMES, SUNRISE, SUNSET, clock } from './sun.js?v=23';
@@ -58,7 +58,7 @@ export function initUI(ctx) {
   const color = (key, label, v) => `<label class="field">${label}<input type="color" data-set="${key}" value="${v}"></label>`;
   const pickOne = (key, label, v, opts) => `<label class="field">${label}<select data-set="${key}">${opts.map(([k, n]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
   const check = (key, label, on, off) => `<label class="field">${label}<input type="checkbox" data-set="${key}" ${on ? 'checked' : ''} ${off ? 'disabled' : ''}></label>`;
-  const cut = (k, cls = '') => { const p = catalog[k] || LIGHTS[k]; return `<button class="cut ${cls}" data-k="${k}" aria-pressed="${deco.placing === k}" title="${esc(p.desc || p.name)}">${catalog[k] ? `<img src="props/cut/${k}.webp?v=22" alt="" loading="lazy" draggable="false">` : lampArt(k)}<span>${esc(p.name)}</span></button>`; };
+  const cut = (k, cls = '') => { const p = catalog[k] || LIGHTS[k]; return `<button class="cut ${cls}" data-k="${k}" aria-pressed="${deco.placing === k}" title="${esc(p.desc || p.name)}">${catalog[k] ? `<img src="props/cut/${k}.webp?v=26" alt="" loading="lazy" draggable="false">` : lampArt(k)}<span>${esc(p.name)}</span></button>`; };
   const band = l => { const s = [l.wash, l.ups, l.strobe.l > .05 ? l.strobe : l.stakes].map(c => `#${new THREE.Color(c.c).lerp(new THREE.Color('#0c1614'), 1 - Math.min(1, .25 + c.l * .75) * (c.l > .05 ? 1 : 0)).getHexString()}`); return `linear-gradient(${s[0]} 0 46%, ${s[1]} 46% 74%, ${s[2]} 74%)`; };
 
   const houseButtons = () => { const c = deco.isClean(); return btn('slate', 'Halloween 2026', { v: 0, on: deco.ORIGINALS.every(deco.isShown), press: 1 }) + btn('slate', 'Clean slate', { v: 1, on: c, press: 1 }); };
@@ -82,7 +82,7 @@ export function initUI(ctx) {
         <div class="btns">${TIMES.map(([n, h]) => btn('time', n, { v: h, on: Math.abs(set.hour - h) < .06 && !set.rolling, press: 1 })).join('')}${btn('roll', set.rolling ? 'Stop the clock' : 'Run a whole day', { on: set.rolling })}</div></section>
       <section style="width:250px"><h3>The house</h3><div class="btns">${houseButtons()}</div><p class="fine" style="margin:7px 0 4px">${deco.isClean() ? 'Nothing out for Halloween. Pieces you placed yourself stay put.' : 'Everything we had out this year.'}</p>
         ${check('view:photo', 'Real photo', set.photo, !ctx.hasPhoto(ctx.current))}</section>
-      <section><h3>Stand here</h3><div class="row top">${cameras.map(c => `<button class="print" data-act="view" data-v="${c.name}" aria-pressed="${ctx.current === c}"><img src="prints/${c.name}.webp?v=23" alt="" loading="lazy">${esc(VIEWS[c.name] || c.name.replace(/_/g, ' '))}</button>`).join('')}</div></section>`,
+      <section><h3>Stand here</h3><div class="row top">${cameras.map(c => `<button class="print" data-act="view" data-v="${c.name}" aria-pressed="${ctx.current === c}"><img src="prints/${c.name}.webp?v=26" alt="" loading="lazy">${esc(VIEWS[c.name] || c.name.replace(/_/g, ' '))}</button>`).join('')}</div></section>`,
     dress: () => `<section style="width:190px"><h3>Start from</h3><div class="btns">${houseButtons()}</div></section>` + CATS.map(c => `<section data-cat="${c}"><h3>${c}</h3><div class="row">${Object.keys(catalog).filter(k => catalog[k].cat === c).map(k => cut(k)).join('')}</div></section>`).join('') +
       `<section style="width:400px"><h3>Our display, piece by piece</h3><p class="fine" style="margin-bottom:8px">Click to put a part away or bring it back.</p><div class="btns">${deco.ORIGINALS.map(g => btn('original', g, { v: g, on: deco.isShown(g), press: 1 })).join('')}</div></section>`,
     pose: () => {

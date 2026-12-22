@@ -2,7 +2,7 @@
 import sys, os, subprocess, json; sys.path.insert(0, "/home/claude/halloween/h2")
 import bpy, display as DP
 OUT = "/home/claude/webout"; bpy.ops.wm.read_factory_settings(use_empty=True)
-KEEP = dict(stone_cairn=.42, mannequin_girl=.42, jawbone_girl=.45, horned_figure=.45, antler_stave=.6); done = {}; allo = []; LEAN = dict(Stave_1=(.05, .06), Stave_2=(-.03, -.04), Stave_3=(.04, .05), Stave_4=(-.05, .07))
+KEEP = dict(stone_cairn=.42, mannequin_girl=.42, jawbone_girl=.45, horned_figure=.55, antler_stave=.6); done = {}; allo = []; LEAN = dict(Stave_1=(.05, .06), Stave_2=(-.03, -.04), Stave_3=(.04, .05), Stave_4=(-.05, .07))
 for pid, name, x, y, z, rz, s in DP.ITEMS:
     if pid not in done:
         root, new = DP.load(pid); ms = [o for o in new if o.type == "MESH"]; seen = {}

@@ -10,9 +10,9 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { initWalk } from './walk.js?v=22';
 import { addNeighborhood } from './neighborhood.js?v=24';
-import { initDecorator } from './decorator.js?v=25';
+import { initDecorator } from './decorator.js?v=26';
 import { initStage } from './stage.js?v=23';
-import { initUI } from './ui.js?v=25';
+import { initUI } from './ui.js?v=26';
 import { skyAt } from './sun.js?v=23';
 import { initSound } from './sound.js?v=25';
 import { light as baked, loadMaterials, bakeLit, skyLit, takeBake, makeSky } from './materials.js?v=23';
@@ -80,7 +80,7 @@ async function loadScene() {
   models.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; if (takeBake(o.geometry)) { if (!o.material.userData.b) { bakeLit(o.material); o.material.userData.b = 1; } if (o.material.transparent) { o.material.transparent = false; o.material.alphaTest = 0.4; } } });
   root.add(house.scene, models.scene);
   say('Raising the dead…');
-  const disp = await loader.loadAsync('display.glb?v=1');
+  const disp = await loader.loadAsync('display.glb?v=2');
   disp.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; if (o.material.emissive?.getHex()) o.castShadow = false; });
   root.add(disp.scene);
   // stand-ins so you bump into the skeletons and the altar (posed, skinned bones are slow to test against)

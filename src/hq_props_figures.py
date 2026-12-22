@@ -183,14 +183,15 @@ def oryx_parts(M, base, k=1.0):
 def horned_figure(M):
     fmats(M)
     root = PL.root_empty("horned_figure")
-    import hq_figure as FG
-    objs, P = FG.figure(M, "Horned_Figure", 1.72, "gown", .42, 5, "linen", "hair")
+    import hq_gown
+    M["voile"] = H.hq_mat("HQ_Voile", (0.60, 0.50, 0.42), (0.73, 0.63, 0.54), 0.9, 9, 0.05, 60)
+    objs, P = hq_gown.figure(M, "Horned_Figure", 1.72)
     hz = P["hz"]
     objs += oryx_parts(M, (0, -0.135, hz + 0.055), 1.15)
     tw = S.union(*[CH([(0.04 * s, -0.05, hz + 0.12), (0.0, 0.3, 2.57)], 0.0025) for s in (1, -1)])
     objs.append(mk(tw, "Oryx_Hanging_Twine", 0.0016, M["twine"], 1200))
     parent(objs, root)
-    return {"name": "Horned figure", "cat": "2026 display", "desc": "Long-haired mannequin in a tan gown, face hidden behind a hanging oryx skull with ringed horns."}
+    return {"name": "Horned figure", "cat": "2026 display", "desc": "Long-haired mannequin in a thin cotton nightgown, face hidden behind a hanging oryx skull with ringed horns."}
 
 
 @hq("levitating_woman", 1024)

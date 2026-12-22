@@ -130,8 +130,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { initWalk } from './walk.js?v=20';
 import { addNeighborhood } from './neighborhood.js?v=20';
-import { initDecorator } from './decorator.js?v=20';
-import { initStage } from './stage.js?v=20';
+import { initDecorator } from './decorator.js?v=21';
+import { initStage } from './stage.js?v=21';
 import { light as baked, loadMaterials, bakeLit, skyLit, takeBake, makeSky } from './materials.js?v=20';
 
 const LABELS = {
@@ -191,7 +191,7 @@ const say = t => { const l = document.getElementById('loading'); if (l) l.textCo
 async function loadScene() {
   const root = new THREE.Group(); root.name = 'Scene';
   say('Hanging the clapboards…');
-  const [mats, house, models] = await Promise.all([loadMaterials(Math.min(8, renderer.capabilities.getMaxAnisotropy())), loader.loadAsync('house.glb?v=2'), loader.loadAsync('models.glb?v=1')]);
+  const [mats, house, models] = await Promise.all([loadMaterials(Math.min(8, renderer.capabilities.getMaxAnisotropy())), loader.loadAsync('house.glb?v=3'), loader.loadAsync('models.glb?v=2')]);
   house.scene.traverse(o => { if (!o.isMesh) return; takeBake(o.geometry); o.material = mats[(o.material.name || '').replace(/^m_/, '')] || o.material;
     o.receiveShadow = true; o.castShadow = !NO_SHADOW.test(o.name + (o.material.name || '')); if (o.material.transparent) o.renderOrder = 5; });
   models.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; if (takeBake(o.geometry)) { if (!o.material.userData.b) { bakeLit(o.material); o.material.userData.b = 1; } if (o.material.transparent) { o.material.transparent = false; o.material.alphaTest = 0.4; } } });
@@ -208,7 +208,7 @@ async function loadScene() {
   scene.add(root); return root;
 }
 
-Promise.all([fetch('scene.json?v=20').then(r => r.json()), fetch('light.json?v=1').then(r => r.json()), loadScene()]).then(async ([json, rng, root]) => {
+Promise.all([fetch('scene.json?v=21').then(r => r.json()), fetch('light.json?v=2').then(r => r.json()), loadScene()]).then(async ([json, rng, root]) => {
   info = json; range = rng;
   info.cameras.push({ name: 'Block', photo: '', pos: [38, 42, 70], target: [0, 0, 5], vfov: 45 });
   let hood = null;

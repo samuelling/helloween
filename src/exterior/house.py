@@ -30,7 +30,8 @@ def siding(P, face, u0, u1, v0, v1, holes=(), clip=None, mat="siding", lap=LAP, 
                         if h[0] > l0: nx.append((l0, h[0], l1, h[0]))
                         if h[1] < r0: nx.append((h[1], r0, h[1], r1))
                     iv = nx
-            da, db = (T0 + (T1 - T0) * (q - a) / lap for q in (va, vb))
+            over = .014 if (vb == b and b < v1 - 1e-6 and clip is None) else 0      # tuck each board's top edge behind the next: no hairline gaps
+            da, db = (T0 + (T1 - T0) * (q - a) / lap for q in (va, vb)); db -= over * .25; vb += over
             random.seed(r * 131 + int(u0 * 10)); jo = random.uniform(0, 3.2)
             for (l0, r0, l1, r1) in iv:
                 # butt joints every few metres: the grain changes from board to board

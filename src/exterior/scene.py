@@ -33,9 +33,9 @@ def light(kind, name, p, t=None, col=(1, 1, 1), e=10, ang=40, blend=.5, size=.05
 
 def lights(red=1.0, warm=1.0, sky=1.0, street=1.0):
     if red:
-        for i, x in enumerate((-3.4, 2.95)): light("SPOT", f"Red_Wash_{i + 1}", (x, -8.0, .62), (x * .93, 0, 4.3), RED, 900 * red, 88, .7, .06)
+        for i, x in enumerate((-3.4, 2.95)): light("SPOT", f"Red_Wash_{i + 1}", (x, -8.0, .62), (x * .93, 0, 4.3), RED, 850 * red, 88, .7, .06)
         for i, (x, y) in enumerate(((-5.8, -4.85), (-3.95, -3.55), (-1.5, -3.7), (-.75, -6.25), (-3.3, -3.85), (-4.5, -4.0), (-2.1, -4.0))): light("SPOT", f"Red_Up_{i}", (x, y + .05, DP.g(x, y) + .17), (x, y + .5, 3), RED, 17 * red, 50, .6, .03)
-        for i, x in enumerate((-5.7, -4.5, -3.3, -2.1, -.9)): light("SPOT", f"Red_Stake_{i}", (x, -7.8, DP.g(x, -7.9) + .4), (-3.3, -5.3, .4), RED, 46 * red, 62, .7, .05)
+        for i, x in enumerate((-5.7, -4.5, -3.3, -2.1, -.9)): light("SPOT", f"Red_Stake_{i}", (x, -7.8, DP.g(x, -7.9) + .4), (-3.3, -5.3, .4), RED, 24 * red, 62, .7, .05)
     if warm:
         for i, (x, y, z, e) in enumerate(((1.5, -3.05, 1.12, 2.2), (1.5, -3.5, .72, 2.2), (.1, -2.35, 1.4, .8), (.4, -1.3, 3.36, 13), (2.7, -1.3, 3.36, 2))): light("POINT", f"Warm_{i}", (x, y, z), None, (1.0, .56, .24), e * warm, size=.09)
         for (x, y, z, e, c) in ((-3.7, 1.1, 5.95, 34, (1, .72, .42)), (-.6, 1.0, 5.95, 26, (1, .42, .3)), (4.7, 1.3, 5.95, 40, (1, .8, .56)), (-3.35, 1.05, 1.95, 32, (1, .62, .32)), (4.3, 1.5, 3.3, 40, (1, .78, .52)), (.75, 1.4, 3.35, 26, (1, .8, .55)), (2.3, 1.4, 3.35, 10, (1, .5, .36)), (-.6, 1.3, 9.05, 16, (1, .82, .6))): light("POINT", "Room", (x, y, z), None, c, e * warm, size=.12)
@@ -49,7 +49,7 @@ def lights(red=1.0, warm=1.0, sky=1.0, street=1.0):
 def world(day=0, k=1.0):
     s = bpy.context.scene; w = bpy.data.worlds.new("Sky"); s.world = w; w.use_nodes = True; nt = w.node_tree; bg = nt.nodes["Background"]; L = nt.links.new
     tc = nt.nodes.new("ShaderNodeTexCoord"); sp = nt.nodes.new("ShaderNodeSeparateXYZ"); L(tc.outputs["Generated"], sp.inputs[0]); r = nt.nodes.new("ShaderNodeValToRGB"); e = r.color_ramp.elements; e[0].position = 0; e[1].position = .75
-    e[0].color, e[1].color = (((.011, .018, .034, 1), (.0016, .0034, .0105, 1)) if not day else ((.62, .72, .85, 1), (.18, .34, .68, 1))); L(sp.outputs["Z"], r.inputs[0])
+    e[0].color, e[1].color = (((.0085, .013, .023, 1), (.0013, .0026, .0072, 1)) if not day else ((.62, .72, .85, 1), (.18, .34, .68, 1))); L(sp.outputs["Z"], r.inputs[0])
     n = nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = 1.6; n.inputs["Detail"].default_value = 6; mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1, 1, 4); L(tc.outputs["Generated"], mp.inputs[0]); L(mp.outputs[0], n.inputs["Vector"]); m = nt.nodes.new("ShaderNodeMapRange"); m.inputs["From Min"].default_value = .45; m.inputs["From Max"].default_value = .8; m.inputs["To Min"].default_value = 1; m.inputs["To Max"].default_value = 2.4; L(n.outputs[0], m.inputs["Value"])
     mx = nt.nodes.new("ShaderNodeVectorMath"); mx.operation = "SCALE"; L(r.outputs[0], mx.inputs[0]); L(m.outputs[0], mx.inputs["Scale"]); L(mx.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = k
     if day: o = light("SUN", "Sun", (0, 0, 20), None, (1, .93, .82), 3.2); o.rotation_euler = (math.radians(50), 0, math.radians(38)); o.data.angle = .01
@@ -72,5 +72,6 @@ def shoot(name, out):
 
 
 if __name__ == "__main__":
-    out, sm, pct = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]); os.makedirs(out, exist_ok=True); t = time.time(); assemble(); lights(); world(); setup(sm, pct); print("BUILT", round(time.time() - t), "tris", sum(len(o.data.polygons) for o in bpy.context.scene.objects if o.type == "MESH"), flush=True)
-    for n in sys.argv[4:]: shoot(n, f"{out}/{n}.jpg")
+    out, sm, pct = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]); day = "day" in out; os.makedirs(out, exist_ok=True); t = time.time(); assemble(60000 if not day else 21000); lights(*((0, .15, 1, 0) if day else ())); world(day, 1.0); setup(sm, pct, 0.1 if day else 1.0); print("BUILT", round(time.time() - t), "tris", sum(len(o.data.polygons) for o in bpy.context.scene.objects if o.type == "MESH"), flush=True)
+    for n in sys.argv[4:]:
+        if not os.path.exists(f"{out}/{n}.jpg"): shoot(n, f"{out}/{n}.jpg")

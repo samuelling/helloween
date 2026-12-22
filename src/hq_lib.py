@@ -288,6 +288,19 @@ def hq_mat(name, c1, c2, rough=0.6, scale=6.0, bump=0.3, bump_scale=40, metal=0.
     m = mat(name, c1, rough, metal=metal, sss=sss, emit=emit, emit_strength=emit_strength)
     nt = m.node_tree; b = _bsdf(m)
     tc = tex_coord(m, "Object")
+    import hq_scan as SC_
+    base = name.split("@")[0]
+    if base.startswith("HQ_Hair"):       # fine strands: noise stretched along the fall of the hair, slight sheen
+        mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (420, 420, 7); nt.links.new(tc, mp.inputs[0])
+        n = nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = 1; n.inputs["Detail"].default_value = 3; nt.links.new(mp.outputs[0], n.inputs["Vector"])
+        n2 = nt.nodes.new("ShaderNodeTexNoise"); n2.inputs["Scale"].default_value = 9; nt.links.new(tc, n2.inputs["Vector"])
+        a = nt.nodes.new("ShaderNodeMath"); a.operation = "MULTIPLY_ADD"; a.inputs[1].default_value = .7; nt.links.new(n.outputs["Fac"], a.inputs[0]); h2 = nt.nodes.new("ShaderNodeMath"); h2.operation = "MULTIPLY"; h2.inputs[1].default_value = .3; nt.links.new(n2.outputs["Fac"], h2.inputs[0]); nt.links.new(h2.outputs[0], a.inputs[2])
+        r = nt.nodes.new("ShaderNodeValToRGB"); r.color_ramp.elements[0].position = .36; r.color_ramp.elements[1].position = .64; r.color_ramp.elements[0].color = (*[v * .7 for v in c1], 1); r.color_ramp.elements[1].color = (*c2, 1)
+        nt.links.new(a.outputs[0], r.inputs["Fac"]); nt.links.new(r.outputs["Color"], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = .42; m.diffuse_color = (*c1, 1); return m
+    if base in SC_.SCAN:       # photographed surface; "@7" in a name means the object is scaled 7x afterwards
+        SC_.dress(m, b, tc, c1, c2, rough, rough2, base, 1 / float(name.split("@")[1]) if "@" in name else 1.0)
+        m.diffuse_color = (*c1, 1)
+        return m
     if kind == "wood":
         w = nt.nodes.new("ShaderNodeTexWave"); w.wave_type = "RINGS"; w.rings_direction = grain_dir
         w.inputs["Scale"].default_value = scale; w.inputs["Distortion"].default_value = 6; w.inputs["Detail"].default_value = 4
@@ -502,8 +515,14 @@ def bake_atlas(objs, name, size=1024, ao=True, margin=6, skip_transmission=True)
             b.inputs["Emission Strength"].default_value = v
     if ao:
         img("ao", True); target("ao")
-        sc.cycles.samples = 24
+        sc.cycles.samples = 16
+        far = []                                  # repeated meshes share one bake: do it away from their neighbours
+        for i, o in enumerate(objs):
+            if o.data.users > 1: far.append((o, o.matrix_world.copy())); o.matrix_world = Matrix.Translation((60 + 12 * i, 0, 0)) @ o.matrix_world
+        bpy.context.view_layer.update()
         bpy.ops.object.bake(type="AO", margin=margin)
+        for o, mw in far: o.matrix_world = mw
+        bpy.context.view_layer.update()
         sc.cycles.samples = 1
 
     # compose: colour *= AO, ORM = (1, rough, metal)
@@ -512,7 +531,8 @@ def bake_atlas(objs, name, size=1024, ao=True, margin=6, skip_transmission=True)
     col = arr(imgs["color"])
     if ao:
         a = arr(imgs["ao"])[..., :1]
-        col[..., :3] *= (0.3 + 0.7 * a)
+        g = np.clip(1 - a, 0, 1)                      # grime settles where light does not reach
+        col[..., :3] *= (1 - g) + g * np.array((0.42, 0.30, 0.20), np.float32)
     imgs["color"].pixels.foreach_set(col.ravel())
     orm = np.ones((size, size, 4), np.float32)
     orm[..., 1] = arr(imgs["rough"])[..., 0]

@@ -9,14 +9,14 @@ THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
 
 const EYE = 1.62, RADIUS = 0.28, STEP_UP = 0.42, WALK = 2.0, RUN = 4.5, GRAV = 18, JUMP = 5.2;
-const NO_COLLIDE = /Leaves|String_Lights|Flame|Hanger|Twine|Antlers|Hanging_Baskets|Ghost|Lawn/i;
+const NO_COLLIDE = /leaf|grass|glass|wire|curtain|shade|Room_|String_Lights|Flame|Candle|Twine|Antler|Basket|Wreath|Star_|Horns|Ghost|__/i;   // '__' = parts of the display, which have simple stand-ins
 
 export function initWalk({ scene, camera, renderer, orbit, root, ui, extraFloors = [], extraWalls = [], extent = 38 }) {
   // ---- collision set (static meshes, world-space BVH)
   const colliders = [];
   root.updateMatrixWorld(true);
   root.traverse(o => {
-    if (!o.isMesh || NO_COLLIDE.test(o.name) || NO_COLLIDE.test(o.parent?.name || '')) return;
+    if (!o.isMesh || o.isSkinnedMesh || NO_COLLIDE.test(o.name) || NO_COLLIDE.test(o.parent?.name || '')) return;
     o.geometry.computeBoundsTree({ maxLeafTris: 8 });
     colliders.push(o);
   });

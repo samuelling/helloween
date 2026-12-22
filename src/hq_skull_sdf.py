@@ -83,3 +83,11 @@ def human_skull_sdf(noise=True):
         sk = S.noisy(S.noisy(sk, 0.0012, 18, 2), 0.0004, 90, 3)
         jaw = S.noisy(jaw, 0.0004, 90, 3)
     return sk, jaw, teeth_sdf(True), teeth_sdf(False)
+
+
+# ------------------------------------------------ real bone: BodyParts3D scans replace the sculpts above
+import sdf as _S, anat as _an
+sculpt_cranium, sculpt_mandible = cranium_sdf, mandible_sdf
+def cranium_sdf(): return _S.MeshN(*_an.cranium())
+def mandible_sdf(): return _S.MeshN(*_an.skull_part("jaw"))
+def teeth_sdf(upper=True): return _S.MeshN(*_an.skull_part("tu" if upper else "tl"))

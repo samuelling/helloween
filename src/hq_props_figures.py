@@ -25,6 +25,8 @@ def fmats(M):
     M["flannel_hq"] = plaid_mat("HQ_Flannel", (0.32, 0.03, 0.025), (0.03, 0.02, 0.02), (0.6, 0.5, 0.35))
     M["straw_hq"] = H.hq_mat("HQ_Straw", (0.45, 0.33, 0.12), (0.8, 0.66, 0.32), 0.7, 40, 0.6, 120, kind="weave")
     M["gown_ivory"] = H.hq_mat("HQ_Gown_Ivory", (0.62, 0.58, 0.5), (0.82, 0.78, 0.7), 0.85, 140, 0.3, 300, kind="weave", sss=0.1)
+    M["lips"] = H.hq_mat("HQ_Mannequin@1.02", (0.5, 0.3, 0.26), (0.62, 0.4, 0.35), 0.4, 4, 0.05, 50, sss=0.05)
+    M["eye_blank"] = H.hq_mat("HQ_Eye_White", (0.62, 0.58, 0.52), (0.72, 0.68, 0.62), 0.12, 12, 0.02, 40)
     M["shoe"] = H.hq_mat("HQ_Shoe", (0.01, 0.01, 0.012), (0.04, 0.035, 0.04), 0.25, 10, 0.1, 30)
     M["eye_paint"] = H.hq_mat("HQ_Painted_Eye", (0.03, 0.025, 0.03), (0.12, 0.1, 0.12), 0.15, 10, 0.0, 30)
     M["lens_green"] = M["eye_green"]
@@ -132,27 +134,31 @@ def mannequin_objs(M, P, name, dress_key, hair_key="hair"):
     return objs
 
 
-@hq("mannequin_girl", 1024)
+@hq("mannequin_girl", 1536)
 def mannequin_girl(M):
     fmats(M)
     root = PL.root_empty("mannequin_girl")
-    P = mannequin(1.3, False, "long", 2)
-    parent(mannequin_objs(M, P, "Girl", "dress", "hair_blonde"), root)
-    return {"name": "Mannequin girl", "cat": "2026 display", "desc": "Doll-faced girl with long hair in a pleated peach dress and patent shoes."}
+    import hq_figure as FG
+    objs, P = FG.figure(M, "Girl", 1.3, "dress", .52, 2, "dress", "hair_blonde", head_scale=1.16)
+    parent(objs, root)
+    return {"name": "Mannequin girl", "cat": "2026 display", "desc": "Barefoot mannequin with blank eyes, long loose hair and a gathered peach dress."}
 
 
-@hq("jawbone_girl", 1024)
+@hq("jawbone_girl", 1536)
 def jawbone_girl(M):
     fmats(M)
     root = PL.root_empty("jawbone_girl")
-    P = mannequin(1.27, False, None, 3)
-    objs = mannequin_objs(M, P, "Girl", "dress")
-    hz, k = P["hz"], P["k"]
-    jaw, teeth = A.cow_mandible_sdf()
-    T = np.eye(4); T[:3, :3] = S.rotm(0.05, 0, 0) * 0.95; T[:3, 3] = (-0.088 * k, 0.03 * k, hz - 0.1 * k)
-    objs.append(mk(S.noisy(S.xform(jaw, T), 0.0006, 70, 2), "Cow_Mandible", 0.0018, M["bone_old"], 7000))
-    objs.append(mk(S.xform(teeth, T), "Cow_Molars", 0.0014, M["tooth"], 2500))
-    tw = S.union(*[S.torus((0, -0.004 * k, hz + dz * k), 0.08 * k, 0.0035, S.rotm(math.radians(t), 0, 0)) for dz, t in ((0.035, 8), (-0.02, -10))])
+    import hq_figure as FG
+    objs, P = FG.figure(M, "Girl", 1.27, "dress", 0, 3, "dress", head_scale=1.16)
+    hz, k = P["hz"], P["k"] * 1.62
+    # a real deer jaw (Smithsonian, CC0) worn like a crown: chin forward over the brow, rami past the ears
+    import anat as AN
+    v, f = AN.simplify(*AN.deer("jaw"), 40000); w = np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1) * 1e-3
+    best = min(np.radians(np.arange(-60, 61, 3)), key=lambda t: abs((w[w[:, 0] > .03] @ S.rotm(t, 0, 0).T)[:, 1].max() + (w[w[:, 0] > .03] @ S.rotm(t, 0, 0).T)[:, 1].min() - 2 * np.median((w[w[:, 0] < -.12] @ S.rotm(t, 0, 0).T)[:, 1])) + (1 if (w[w[:, 0] > .03] @ S.rotm(t, 0, 0).T)[:, 2].mean() < (w[w[:, 0] < -.05] @ S.rotm(t, 0, 0).T)[:, 2].mean() else 0))
+    w = w @ S.rotm(best, 0, 0).T; w[:, 1] -= np.median(w[w[:, 0] < -.12][:, 1]); w = np.stack([-w[:, 1], w[:, 0], w[:, 2]], 1); w[:, 2] -= w[:, 2].min()
+    q = 1.12 * k; T = np.eye(4); T[:3, :3] = S.rotm(-0.42, 0, 0) * q; T[:3, 3] = (0, -0.045 * k, hz + 0.012 * k)
+    objs.append(mk(S.xform(S.MeshN(w, f), T), "Jawbone", 0.0018, M["bone_old"], 14000))
+    tw = S.union(*[S.torus((0, -0.004 * k, hz + dz * k), 0.0655 * k, 0.0026, S.rotm(math.radians(t), 0, 0)) for dz, t in ((0.035, 8), (-0.02, -10))])
     objs.append(mk(S.noisy(tw, 0.0006, 300, 1), "Jaw_Twine", 0.0014, M["twine"], 2500))
     parent(objs, root)
     return {"name": "Jawbone girl", "cat": "2026 display", "desc": "Bald mannequin girl with a weathered cow jawbone lashed to her head with twine."}
@@ -173,14 +179,14 @@ def oryx_parts(M, base, k=1.0):
             mk(S.union(*horns), "Oryx_Horns", 0.002, M["horn"], 7000)]
 
 
-@hq("horned_figure", 1024)
+@hq("horned_figure", 1536)
 def horned_figure(M):
     fmats(M)
     root = PL.root_empty("horned_figure")
-    P = mannequin(1.72, True, "long", 5)
-    objs = mannequin_objs(M, P, "Horned_Figure", "linen", "hair")
+    import hq_figure as FG
+    objs, P = FG.figure(M, "Horned_Figure", 1.72, "gown", .42, 5, "linen", "hair")
     hz = P["hz"]
-    objs += oryx_parts(M, (0, -0.13, hz + 0.06), 1.15)
+    objs += oryx_parts(M, (0, -0.135, hz + 0.055), 1.15)
     tw = S.union(*[CH([(0.04 * s, -0.05, hz + 0.12), (0.0, 0.3, 2.57)], 0.0025) for s in (1, -1)])
     objs.append(mk(tw, "Oryx_Hanging_Twine", 0.0016, M["twine"], 1200))
     parent(objs, root)
@@ -195,19 +201,18 @@ def levitating_woman(M):
     root = PL.root_empty("levitating_woman")
     piv = empty("Levitate_Pivot", (0, 0, 0), None, 0.2)
     piv.parent = root
-    P = mannequin(1.7, True, None, 7)
-    objs = mannequin_objs(M, P, "Levitating", "gown_ivory")
+    import hq_figure as FG
+    objs, P = FG.figure(M, "Levitating", 1.7, "gown", 0, 7, "gown_ivory")
     Tw = mat4((0, -0.85, 2.3), (-math.pi / 2, 0, 0))
     for o in objs:
         o.matrix_world = Tw @ o.matrix_world
     rnd = random.Random(4)
-    drapes = []
-    for sx in (-1, 1):
-        for y in np.linspace(-0.7, 0.3, 5):
-            top = np.array((sx * 0.13, y, 2.24)); bot = top + np.array((sx * 0.03 + rnd.uniform(-0.01, 0.01), rnd.uniform(-0.03, 0.03), -rnd.uniform(0.22, 0.34)))
-            drapes.append(B([top, (top + bot) / 2 + (sx * 0.02, 0, 0), bot], 0.006, [0.12, 0.11, 0.09], nrm=(1, 0, 0), k=0.03))
-    hem = S.noisy(S.union(*drapes, k=0.04), 0.003, 8, 2, stretch=(1, 0.6, 0.15))
-    objs.append(mk(hem, "Gown_Drape", 0.004, M["gown_ivory"], 9000))
+    # she floats on her back: the skirt loses its body and hangs, deepest between waist and hem
+    for o in objs:
+        if "Skirt" in o.name:
+            for v in o.data.vertices:
+                w = o.matrix_world @ v.co; u = min(1, max(0, (0.12 - w.y) / 0.95)); side = abs(w.x) / 0.22; w.z -= (0.10 + 0.34 * side ** 1.3) * u ** 0.8 * (0.8 + 0.35 * math.sin(w.y * 9 + w.x * 14)) + max(0, w.z - 2.3) * 0.75 * u; w.x *= 1 - 0.18 * u
+                v.co = o.matrix_world.inverted() @ w
     strands = []
     hc = np.array((0, 0.86, 2.3))
     for i in range(46):
@@ -340,3 +345,26 @@ def ghost(M):
     parent(objs, root)
     return {"name": "Floating ghost", "cat": "Ghouls", "behaviors": ["bob"],
             "desc": "Cloth-simulated bedsheet ghost draped over unseen outstretched arms; it hovers and sways."}
+
+
+@hq("headless_worshipper", 1536)
+def headless_worshipper(M):
+    """The gowned figure with an empty collar, sunk to its knees so the linen pools on the grass."""
+    import hq_figure as FG
+    fmats(M); root = PL.root_empty("headless_worshipper")
+    objs, P = FG.figure(M, "Headless", 1.72, "gown", 0, 11, "robe_white"); keep = []
+    for o in objs:
+        if any(k in o.name for k in ("Head", "Ears", "Lips", "Eye", "Legs")) and not any(k in o.name for k in ("Bodice", "Skirt", "Hand", "Waist", "Button")): bpy.data.objects.remove(o)
+        else: keep.append(o)
+    drop = 0.46
+    for o in keep:
+        for v in o.data.vertices:
+            v.co.z -= drop
+            if "Skirt" in o.name and v.co.z < 0.06:                    # cloth that would go underground spreads outward in soft folds
+                d = 0.06 - v.co.z; d = 0.24 * (1 - math.exp(-d / 0.24)); a = math.atan2(v.co.y, v.co.x); r = math.hypot(v.co.x, v.co.y); w = min(1, d / 0.09); w = w * w * (3 - 2 * w)
+                out = -1 if v.normal.x * v.co.x + v.normal.y * v.co.y > 0 else 1; r = r * (1 - w) + 0.31 * w + d * (0.95 + 0.20 * math.sin(a * 3 + 1) + 0.10 * math.sin(a * 5))
+                z = 0.024 + (0.018 + 0.016 * math.sin(a * 8 + 9 * d)) * (1 - 0.5 * d / 0.24) + 0.036 * math.exp(-d * 16) + out * 0.004; v.co.x, v.co.y, v.co.z = r * math.cos(a), r * math.sin(a), z
+        o.data.update()
+    keep.append(mk(E((0, -0.005, 1.425 - drop), (0.062, 0.058, 0.03)), "Collar_Void", 0.003, M["robe_black"], 500))
+    parent(keep, root)
+    return {"name": "Headless worshipper", "cat": "Occult", "desc": "A gowned figure sunk to its knees, linen pooling on the grass, with nothing above the collar."}

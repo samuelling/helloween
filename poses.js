@@ -75,6 +75,9 @@ const HUMAN = {
     upper_armL: [0.18, -1, -0.35], forearmL: [0.05, -1, -0.35], handL: [0, -1, -0.6],
     upper_armR: [-0.3, -0.5, -1], forearmR: [-0.1, -0.9, -0.5],
     thighL: [0.15, 0.2, -1], shinL: [0, 1, -0.3], footL: [0, 0.3, -1], _bury: 0.35 },
+  'Kneel in prayer': { pelvis: [0, -0.07, 1], spine: [0, -0.18, 1], chest: [0, -0.32, 1], neck: [0, -0.64, 1], head: [0, -0.68, 1],
+    upper_armL: [0.12, -0.42, -0.9], forearmL: [-0.62, -0.42, 0.66], handL: [-0.10, -0.40, 0.92],
+    thighL: [0.1, -0.16, -1], shinL: [-0.05, 1, -0.05], footL: [0.04, 1, -0.42] },
   'Kneel & bow': {
     pelvis: [0, -0.3, 1], spine: [0, -0.75, 0.66], chest: [0, -0.95, 0.35], neck: [0, -0.98, 0], head: [0, -0.55, -0.85],
     upper_armL: [0.18, -0.45, -1], forearmL: [0.05, -0.7, -0.75], handL: [0, -0.9, -0.5],

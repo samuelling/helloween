@@ -87,3 +87,33 @@ def horn_curve_sdf(pts, r0, r1, ridged=0.0025):
     n = len(pts)
     h = CH([np.array(p) for p in pts], [r0 + (r1 - r0) * i / (n - 1) for i in range(n)], k=0.01)
     return S.noisy(h, ridged, 140, 2, ridged=True, stretch=(0.3, 0.3, 3)) if ridged else h
+
+
+# ------------------------------------------------ real bone: Smithsonian deer skull (CC0)
+import sdf as _S, anat as _an
+def deer_skull_sdf(k=1.0):
+    v, f = _an.deer_bone(); c = v[f].mean(1)
+    tooth = (c[:, 2] < -36) & (c[:, 1] < 35) & (c[:, 1] > -75) & (np.abs(c[:, 0]) > 12)
+    w = v * 1.15e-3 * k + np.array((0, -0.078, -0.03)) * k
+    def part(m):
+        u, i = np.unique(f[m], return_inverse=True); return _S.MeshN(w[u], i.reshape(-1, 3))
+    return part(~tooth), part(tooth)
+
+
+# ------------------------------------------------ antlers after the photos: heavy beams that sweep and curl, long curved tines
+def _cr(P, n=9):
+    P = [np.array(p, float) for p in P]; P = [2 * P[0] - P[1]] + P + [2 * P[-1] - P[-2]]; o = []
+    for i in range(1, len(P) - 2):
+        for t in np.linspace(0, 1, n, endpoint=False): a, b, c, d = P[i - 1:i + 3]; o.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    return o + [P[-2]]
+def antlers_sdf(kind="deer", scale=1.0, k=1.0, seed=3, base_z=0.03):
+    import random
+    rnd = random.Random(seed); nodes = []; elk = kind == "elk"; r0 = (.027 if elk else .0175) * scale
+    beam = [(.035, .02, .035), (.12, .11, .12), (.27, .21, .25), (.42, .25, .44), (.50, .20, .66), (.48, .08, .86), (.43, -.02, .97)] if elk else [(.03, .015, .035), (.075, .06, .12), (.17, .10, .2), (.27, .05, .3), (.32, -.07, .38), (.29, -.19, .43), (.23, -.27, .45)]
+    tines = [(.02, (.3, -1, -.05), .30, .8), (.12, (.45, -1, .1), .33, .8), (.36, (.35, -.9, .5), .26, .7), (.60, (.25, -.75, .9), .36, .5), (.80, (.5, .35, .7), .24, .3)] if elk else [(.12, (-.1, -.5, 1), .10, .2), (.40, (.12, .1, 1), .19, -.25), (.58, (.1, .05, 1), .19, -.25), (.77, (.05, 0, 1), .13, -.2)]
+    for s in (-1, 1):
+        J = lambda: rnd.uniform(.93, 1.07); pts = _cr([(s * p[0] * scale * (1 if i < 2 else J()), p[1] * scale * (1 if i < 2 else J()), p[2] * scale + base_z * k) for i, p in enumerate(beam)], 5); n = len(pts); rad = [r0 * (1.12 - .72 * (i / (n - 1)) ** 1.2) for i in range(n)]; rad[-1] = r0 * .22; nodes.append(CH(pts, rad, k=.01 * scale))
+        for t, d, L, up in tines:
+            i = int(t * (n - 1)); b = pts[i]; d = np.array((s * d[0], d[1], d[2]), float) + np.array([rnd.uniform(-.12, .12) for _ in range(3)]); d /= np.linalg.norm(d); L *= scale * rnd.uniform(.85, 1.15); q = [b + d * L * u + np.array((0, -.0 if up > 0 else up * .35, max(0, up))) * L * u * u for u in np.linspace(0, 1, 7)]; nodes.append(CH(q, [rad[i] * (.82 - .72 * u) + .0012 * scale for u in np.linspace(0, 1, 7)], k=.012 * scale))
+        nodes.append(S.torus(pts[0] + (s * .004 * scale, 0, .004), r0 * 1.12, r0 * .42, S.rotm(-.5, s * .5, 0)))
+    a = S.union(*nodes, k=.012 * scale); return S.noisy(S.noisy(a, .0016 * scale, 60 / scale, 3, ridged=True, stretch=(1, 1, .35)), .0007 * scale, 150 / scale, 2)

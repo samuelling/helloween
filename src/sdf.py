@@ -458,3 +458,83 @@ def frustum(z0, z1, w0, w1, d0=None, d1=None, c=(0, 0, 0)):
         return np.maximum.reduce([(np.abs(q[:, 0]) - wx) * k, (np.abs(q[:, 1]) - wy) * k, z0 - q[:, 2], q[:, 2] - z1])
     m = max(w0, w1, d0, d1) + PAD
     return N(f, c + _v((-m, -m, z0 - PAD)), c + _v((m, m, z1 + PAD)), PAD)
+
+
+# =================================================================== scanned meshes as nodes
+class MeshN(N):
+    """A real scanned surface that can sit in the same expressions as the sculpted nodes. It can be moved,
+    merged with other scans and polygonised (= decimated), but not carved."""
+    def __init__(self, v, f):
+        self.v, self.t = np.asarray(v, np.float32), np.asarray(f, np.int32)
+        super().__init__(None, self.v.min(0), self.v.max(0))
+    def __call__(self, P):
+        raise TypeError("a scanned mesh has no distance field")
+
+
+_u, _n, _x, _me = union, noisy, xform, mesh
+
+
+def union(*ns, k=0.0):
+    ns = [n for n in ns if n is not None]
+    if ns and all(isinstance(n, MeshN) for n in ns):
+        o, V, F = 0, [], []
+        for n in ns:
+            V.append(n.v); F.append(n.t + o); o += len(n.v)
+        return MeshN(np.concatenate(V), np.concatenate(F))
+    return _u(*ns, k=k)
+
+
+def noisy(a, *A, **K):
+    return a if isinstance(a, MeshN) else _n(a, *A, **K)
+
+
+def xform(a, M):
+    if isinstance(a, MeshN):
+        M = np.asarray(M, np.float64); v = a.v @ M[:3, :3].T + M[:3, 3]
+        t = a.t if np.linalg.det(M[:3, :3]) > 0 else a.t[:, ::-1]
+        return MeshN(v, t)
+    return _x(a, M)
+
+
+def mesh(node, name, voxel, mats=(), pad=None, target=None, chunk=2_000_000, smooth=1, max_pts=24e6):
+    if not isinstance(node, MeshN):
+        return _me(node, name, voxel, mats, pad, target, chunk, smooth, max_pts)
+    import anat
+    v, f = anat.simplify(node.v, node.t, target) if target else (node.v, node.t)
+    me = bpy.data.meshes.new(name); me.from_pydata(v.tolist(), [], f.tolist()); me.validate(); me.update()
+    for m in mats: me.materials.append(m)
+    ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob); me.shade_smooth()
+    return ob
+
+
+class MixN(N):
+    """Scans and sculpted nodes in one group: each part is polygonised its own way, then joined."""
+    def __init__(self, ns):
+        self.ns = []
+        for n in ns: self.ns += n.ns if isinstance(n, MixN) else [n]
+        super().__init__(None, np.min([n.lo for n in self.ns], 0), np.max([n.hi for n in self.ns], 0))
+
+
+_u2, _n2, _x2, _m2 = union, noisy, xform, mesh
+
+
+def union(*ns, k=0.0):
+    ns = [n for n in ns if n is not None]
+    scan = [n for n in ns if isinstance(n, (MeshN, MixN))]
+    if not scan or all(isinstance(n, MeshN) for n in ns): return _u2(*ns, k=k)
+    rest = [n for n in ns if not isinstance(n, (MeshN, MixN))]
+    ms = [n for n in scan if isinstance(n, MeshN)]
+    return MixN(([_u2(*ms)] if ms else []) + [n for n in scan if isinstance(n, MixN)] + ([_u2(*rest, k=k)] if rest else []))
+
+
+def noisy(a, *A, **K): return MixN([noisy(n, *A, **K) for n in a.ns]) if isinstance(a, MixN) else _n2(a, *A, **K)
+def xform(a, M): return MixN([xform(n, M) for n in a.ns]) if isinstance(a, MixN) else _x2(a, M)
+
+
+def mesh(node, name, voxel, mats=(), pad=None, target=None, chunk=2_000_000, smooth=1, max_pts=24e6):
+    if not isinstance(node, MixN): return _m2(node, name, voxel, mats, pad, target, chunk, smooth, max_pts)
+    obs = [_m2(n, name + str(i), voxel, mats, pad, target and max(300, target // len(node.ns)), chunk, smooth, max_pts) for i, n in enumerate(node.ns)]
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in obs: o.select_set(True)
+    bpy.context.view_layer.objects.active = obs[0]; bpy.ops.object.join(); obs[0].name = name
+    return obs[0]

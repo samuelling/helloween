@@ -280,3 +280,29 @@ def build(name, M, noise=True):
     ob = bpy.context.view_layer.objects.active
     ob.name = name
     return ob
+
+
+# ------------------------------------------------ real bone: the whole skeleton from BodyParts3D
+import anat as _an
+BUDGET = {"pelvis": 4000, "spine": 4500, "chest": 15000, "neck": 3200, "head": 17000, "upper_arm": 1300, "forearm": 1400,
+          "hand": 4200, "thigh": 1500, "shin": 1500, "foot": 3600}
+def groups(scale=1.0):
+    out = []
+    for key, (v, f) in _an.groups().items():
+        g, kind = key.rsplit(":", 1)
+        n = BUDGET[g.split(".")[0]]
+        if kind == "tooth": n = 3500
+        elif kind == "cartilage": n = 1800
+        elif g == "head": v, f = _an.cached("headc", lambda: _an.cull_hidden(*_an.simplify(v, f, 90000)))
+        out.append((g, S.MeshN(v, f), 0.001, int(n * scale), {"bone": "bone", "tooth": "tooth", "cartilage": "cartilage"}[kind]))
+    return out
+def _arm_frame(P):
+    """Carry the left arm into the old straight-down frame (elbow .18,0,1.16 -> wrist .18,0,.91)."""
+    J = _an.joints(); a, b = J["elL"], J["wrL"]
+    F, G = S.frame(a, b, (1, 0, 0)), S.frame((.18, 0, 1.16), (.18, 0, .91), (1, 0, 0))
+    R = np.asarray(G, float) @ np.asarray(F, float).T
+    return S.MeshN((P[0] - a) @ R.T + np.array((.18, 0, 1.16)), P[1])
+def forearm(s): return _arm_frame(_an.forearm_mesh())
+def hand(s, curl=0.25): return _arm_frame(_an.cat(_an.hand_parts("left", curl)))
+import build_props as _BP
+_BP.BONES.clear(); _BP.BONES.update(_an.bones())

@@ -9,13 +9,13 @@
     "n": "pelvis",
     "h": [
      0.0,
-     0.98,
-     -0.0
+     0.9198,
+     0.019
     ],
     "t": [
      0.0,
-     1.1,
-     -0.0
+     1.0472,
+     0.0071
     ],
     "p": null
    },
@@ -23,13 +23,13 @@
     "n": "spine",
     "h": [
      0.0,
-     1.1,
-     -0.0
+     1.0472,
+     0.0071
     ],
     "t": [
      0.0,
-     1.3,
-     -0.0
+     1.2557,
+     -0.01
     ],
     "p": "pelvis"
    },
@@ -37,13 +37,13 @@
     "n": "chest",
     "h": [
      0.0,
-     1.3,
-     -0.0
+     1.2557,
+     -0.01
     ],
     "t": [
      0.0,
-     1.5,
-     -0.0
+     1.494,
+     0.0124
     ],
     "p": "spine"
    },
@@ -51,13 +51,13 @@
     "n": "neck",
     "h": [
      0.0,
-     1.5,
-     -0.0
+     1.494,
+     0.0124
     ],
     "t": [
      0.0,
-     1.58,
-     -0.0
+     1.6081,
+     0.0213
     ],
     "p": "chest"
    },
@@ -65,181 +65,181 @@
     "n": "head",
     "h": [
      0.0,
-     1.58,
-     -0.0
+     1.6081,
+     0.0213
     ],
     "t": [
      0.0,
-     1.78,
-     -0.0
+     1.7801,
+     0.0213
     ],
     "p": "neck"
    },
    {
     "n": "upper_armL",
     "h": [
-     0.18,
-     1.45,
-     -0.0
+     0.1727,
+     1.4632,
+     0.0184
     ],
     "t": [
-     0.18,
-     1.16,
-     -0.0
+     0.2164,
+     1.1662,
+     0.0018
     ],
     "p": "chest"
    },
    {
     "n": "forearmL",
     "h": [
-     0.18,
-     1.16,
-     -0.0
+     0.2164,
+     1.1662,
+     0.0018
     ],
     "t": [
-     0.18,
-     0.91,
-     -0.0
+     0.2704,
+     0.9172,
+     0.0563
     ],
     "p": "upper_armL"
    },
    {
     "n": "handL",
     "h": [
-     0.18,
-     0.91,
-     -0.0
+     0.2704,
+     0.9172,
+     0.0563
     ],
     "t": [
-     0.18,
-     0.74,
-     -0.0
+     0.2884,
+     0.7627,
+     0.1313
     ],
     "p": "forearmL"
    },
    {
     "n": "upper_armR",
     "h": [
-     -0.18,
-     1.45,
-     -0.0
+     -0.174,
+     1.4632,
+     0.0179
     ],
     "t": [
-     -0.18,
-     1.16,
-     -0.0
+     -0.2152,
+     1.1644,
+     0.0006
     ],
     "p": "chest"
    },
    {
     "n": "forearmR",
     "h": [
-     -0.18,
-     1.16,
-     -0.0
+     -0.2152,
+     1.1644,
+     0.0006
     ],
     "t": [
-     -0.18,
-     0.91,
-     -0.0
+     -0.2721,
+     0.9174,
+     0.057
     ],
     "p": "upper_armR"
    },
    {
     "n": "handR",
     "h": [
-     -0.18,
-     0.91,
-     -0.0
+     -0.2721,
+     0.9174,
+     0.057
     ],
     "t": [
-     -0.18,
-     0.74,
-     -0.0
+     -0.2884,
+     0.7621,
+     0.1327
     ],
     "p": "forearmR"
    },
    {
     "n": "thighL",
     "h": [
-     0.1,
-     0.97,
-     -0.0
+     0.0883,
+     0.9202,
+     0.0192
     ],
     "t": [
-     0.1,
-     0.53,
-     -0.0
+     0.0826,
+     0.462,
+     0.0219
     ],
     "p": "pelvis"
    },
    {
     "n": "shinL",
     "h": [
-     0.1,
-     0.53,
-     -0.0
+     0.0826,
+     0.462,
+     0.0219
     ],
     "t": [
-     0.1,
-     0.1,
-     -0.0
+     0.0651,
+     0.074,
+     0.0172
     ],
     "p": "thighL"
    },
    {
     "n": "footL",
     "h": [
-     0.1,
-     0.1,
-     -0.0
+     0.0651,
+     0.074,
+     0.0172
     ],
     "t": [
-     0.1,
-     0.03,
-     0.16
+     0.1436,
+     0.0032,
+     0.1747
     ],
     "p": "shinL"
    },
    {
     "n": "thighR",
     "h": [
-     -0.1,
-     0.97,
-     -0.0
+     -0.0887,
+     0.9194,
+     0.0189
     ],
     "t": [
-     -0.1,
-     0.53,
-     -0.0
+     -0.0825,
+     0.4624,
+     0.0226
     ],
     "p": "pelvis"
    },
    {
     "n": "shinR",
     "h": [
-     -0.1,
-     0.53,
-     -0.0
+     -0.0825,
+     0.4624,
+     0.0226
     ],
     "t": [
-     -0.1,
-     0.1,
-     -0.0
+     -0.0637,
+     0.0745,
+     0.0176
     ],
     "p": "thighR"
    },
    {
     "n": "footR",
     "h": [
-     -0.1,
-     0.1,
-     -0.0
+     -0.0637,
+     0.0745,
+     0.0176
     ],
     "t": [
-     -0.1,
-     0.03,
-     0.16
+     -0.1443,
+     0.0034,
+     0.1746
     ],
     "p": "shinR"
    }
@@ -248,14 +248,14 @@
   "file": "props/skeleton.glb",
   "thumb": "props/thumbs/skeleton.jpg",
   "size": [
-   0.42,
-   1.76,
-   0.28
+   0.67,
+   1.78,
+   0.27
   ],
-  "tris": 57498,
-  "kb": 1682,
+  "tris": 75903,
+  "kb": 3047,
   "hq": true,
-  "order": 54
+  "order": 2
  },
  "skeleton_dog": {
   "name": "Skeleton hound",
@@ -548,14 +548,14 @@
   "file": "props/skeleton_dog.glb",
   "thumb": "props/thumbs/skeleton_dog.jpg",
   "size": [
-   0.25,
+   0.32,
    0.87,
-   1.48
+   1.47
   ],
-  "tris": 32548,
-  "kb": 825,
+  "tris": 32513,
+  "kb": 886,
   "hq": true,
-  "order": 54
+  "order": 24
  },
  "giant_spider": {
   "name": "Giant spider",
@@ -923,9 +923,9 @@
    2.86
   ],
   "tris": 38388,
-  "kb": 739,
+  "kb": 755,
   "hq": true,
-  "order": 54
+  "order": 27
  },
  "bone_serpent": {
   "name": "Bone serpent",
@@ -1177,13 +1177,13 @@
   "thumb": "props/thumbs/bone_serpent.jpg",
   "size": [
    0.27,
-   0.24,
-   3.21
+   0.26,
+   3.22
   ],
-  "tris": 30646,
-  "kb": 855,
+  "tris": 30605,
+  "kb": 951,
   "hq": true,
-  "order": 54
+  "order": 25
  },
  "giant_skull": {
   "name": "Giant skull",
@@ -1206,14 +1206,14 @@
   "file": "props/giant_skull.glb",
   "thumb": "props/thumbs/giant_skull.jpg",
   "size": [
-   0.96,
-   1.51,
-   1.45
+   1.06,
+   1.5,
+   1.46
   ],
-  "tris": 31576,
-  "kb": 516,
+  "tris": 60144,
+  "kb": 2135,
   "hq": true,
-  "order": 54
+  "order": 1
  },
  "skull_pile": {
   "name": "Ossuary pile",
@@ -1223,14 +1223,14 @@
   "file": "props/skull_pile.glb",
   "thumb": "props/thumbs/skull_pile.jpg",
   "size": [
-   1.65,
-   0.76,
+   1.67,
+   0.77,
    1.68
   ],
-  "tris": 105800,
-  "kb": 409,
+  "tris": 104084,
+  "kb": 628,
   "hq": true,
-  "order": 54
+  "order": 10
  },
  "ribcage_arch": {
   "name": "Ribcage archway",
@@ -1241,13 +1241,13 @@
   "thumb": "props/thumbs/ribcage_arch.jpg",
   "size": [
    2.82,
-   3.05,
-   4.58
+   3.11,
+   4.61
   ],
   "tris": 26460,
-  "kb": 582,
+  "kb": 787,
   "hq": true,
-  "order": 54
+  "order": 26
  },
  "eyeball_tree": {
   "name": "Eyeball tree",
@@ -1265,9 +1265,9 @@
    2.73
   ],
   "tris": 81880,
-  "kb": 519,
+  "kb": 704,
   "hq": true,
-  "order": 54
+  "order": 28
  },
  "coffin": {
   "name": "Upright coffin",
@@ -1285,9 +1285,9 @@
    0.51
   ],
   "tris": 26500,
-  "kb": 382,
+  "kb": 404,
   "hq": true,
-  "order": 54
+  "order": 18
  },
  "tombstone_rip": {
   "name": "R.I.P. headstone",
@@ -1302,9 +1302,9 @@
    0.27
   ],
   "tris": 12000,
-  "kb": 261,
+  "kb": 303,
   "hq": true,
-  "order": 54
+  "order": 13
  },
  "tombstone_cross": {
   "name": "Stone cross",
@@ -1319,9 +1319,9 @@
    0.33
   ],
   "tris": 12000,
-  "kb": 286,
+  "kb": 341,
   "hq": true,
-  "order": 54
+  "order": 14
  },
  "obelisk": {
   "name": "Obelisk",
@@ -1336,9 +1336,9 @@
    0.63
   ],
   "tris": 8500,
-  "kb": 231,
+  "kb": 258,
   "hq": true,
-  "order": 54
+  "order": 15
  },
  "iron_fence": {
   "name": "Iron fence (3 m)",
@@ -1353,9 +1353,9 @@
    0.2
   ],
   "tris": 26000,
-  "kb": 563,
+  "kb": 553,
   "hq": true,
-  "order": 54
+  "order": 16
  },
  "cauldron": {
   "name": "Bubbling cauldron",
@@ -1380,12 +1380,12 @@
   "size": [
    0.98,
    1.17,
-   0.93
+   0.92
   ],
   "tris": 26498,
-  "kb": 505,
+  "kb": 455,
   "hq": true,
-  "order": 54
+  "order": 17
  },
  "jack_o_lantern": {
   "name": "Jack-o'-lantern",
@@ -1413,9 +1413,9 @@
    0.58
   ],
   "tris": 12200,
-  "kb": 417,
+  "kb": 379,
   "hq": true,
-  "order": 54
+  "order": 9
  },
  "pumpkin_totem": {
   "name": "Pumpkin totem",
@@ -1443,9 +1443,9 @@
    0.66
   ],
   "tris": 45194,
-  "kb": 997,
+  "kb": 944,
   "hq": true,
-  "order": 54
+  "order": 19
  },
  "scarecrow": {
   "name": "Scarecrow",
@@ -1456,13 +1456,13 @@
   "thumb": "props/thumbs/scarecrow.jpg",
   "size": [
    1.64,
-   2.23,
-   0.66
+   2.22,
+   0.64
   ],
   "tris": 58300,
-  "kb": 1125,
+  "kb": 1155,
   "hq": true,
-  "order": 54
+  "order": 20
  },
  "plague_doctor": {
   "name": "Plague doctor",
@@ -1472,14 +1472,14 @@
   "file": "props/plague_doctor.glb",
   "thumb": "props/thumbs/plague_doctor.jpg",
   "size": [
-   0.8,
-   2.04,
+   0.83,
+   2.03,
    0.75
   ],
-  "tris": 52448,
-  "kb": 824,
+  "tris": 52446,
+  "kb": 805,
   "hq": true,
-  "order": 54
+  "order": 21
  },
  "ghost": {
   "name": "Floating ghost",
@@ -1497,9 +1497,9 @@
    0.7
   ],
   "tris": 30864,
-  "kb": 779,
+  "kb": 808,
   "hq": true,
-  "order": 54
+  "order": 22
  },
  "hanging_cage": {
   "name": "Hanging cage",
@@ -1516,10 +1516,10 @@
    3.02,
    0.78
   ],
-  "tris": 30840,
-  "kb": 571,
+  "tris": 30778,
+  "kb": 689,
   "hq": true,
-  "order": 54
+  "order": 23
  },
  "bat_swarm": {
   "name": "Bat swarm",
@@ -1538,9 +1538,9 @@
    2.66
   ],
   "tris": 60620,
-  "kb": 176,
+  "kb": 187,
   "hq": true,
-  "order": 54
+  "order": 29
  },
  "giant_moth": {
   "name": "Giant moth",
@@ -1558,9 +1558,9 @@
    0.23
   ],
   "tris": 18944,
-  "kb": 573,
+  "kb": 500,
   "hq": true,
-  "order": 54
+  "order": 30
  },
  "spider_web": {
   "name": "Giant web",
@@ -1575,9 +1575,9 @@
    0.06
   ],
   "tris": 6252,
-  "kb": 456,
+  "kb": 424,
   "hq": true,
-  "order": 54
+  "order": 52
  },
  "candelabra": {
   "name": "Candelabra",
@@ -1605,9 +1605,9 @@
    0.39
   ],
   "tris": 19550,
-  "kb": 466,
+  "kb": 531,
   "hq": true,
-  "order": 54
+  "order": 31
  },
  "crystal_ball": {
   "name": "Crystal ball",
@@ -1635,9 +1635,9 @@
    0.52
   ],
   "tris": 14976,
-  "kb": 364,
+  "kb": 417,
   "hq": true,
-  "order": 54
+  "order": 32
  },
  "lawn_maw": {
   "name": "Lawn maw",
@@ -1661,13 +1661,13 @@
   "thumb": "props/thumbs/lawn_maw.jpg",
   "size": [
    2.96,
-   1.14,
+   1.15,
    3.01
   ],
   "tris": 34500,
-  "kb": 811,
+  "kb": 832,
   "hq": true,
-  "order": 54
+  "order": 33
  },
  "bone_throne": {
   "name": "Bone throne",
@@ -1677,14 +1677,14 @@
   "file": "props/bone_throne.glb",
   "thumb": "props/thumbs/bone_throne.jpg",
   "size": [
-   0.98,
-   1.82,
-   0.99
+   1.08,
+   1.79,
+   0.98
   ],
-  "tris": 48000,
-  "kb": 631,
+  "tris": 47569,
+  "kb": 873,
   "hq": true,
-  "order": 54
+  "order": 12
  },
  "crow_post": {
   "name": "Crow on a post",
@@ -1702,9 +1702,9 @@
    0.61
   ],
   "tris": 20440,
-  "kb": 438,
+  "kb": 403,
   "hq": true,
-  "order": 54
+  "order": 34
  },
  "elk_skull": {
   "name": "Elk skull",
@@ -1714,14 +1714,14 @@
   "file": "props/elk_skull.glb",
   "thumb": "props/thumbs/elk_skull.jpg",
   "size": [
-   1.5,
-   1.28,
-   0.73
+   1.52,
+   1.64,
+   0.68
   ],
-  "tris": 16798,
-  "kb": 411,
+  "tris": 16775,
+  "kb": 1351,
   "hq": true,
-  "order": 54
+  "order": 7
  },
  "antler_stave": {
   "name": "Antler stave",
@@ -1731,14 +1731,14 @@
   "file": "props/antler_stave.glb",
   "thumb": "props/thumbs/antler_stave.jpg",
   "size": [
-   0.8,
-   2.96,
-   0.53
+   0.78,
+   2.98,
+   0.72
   ],
-  "tris": 22298,
-  "kb": 386,
+  "tris": 22274,
+  "kb": 890,
   "hq": true,
-  "order": 54
+  "order": 3
  },
  "jawbone_girl": {
   "name": "Jawbone girl",
@@ -1748,31 +1748,31 @@
   "file": "props/jawbone_girl.glb",
   "thumb": "props/thumbs/jawbone_girl.jpg",
   "size": [
-   0.56,
-   1.23,
-   0.53
+   0.49,
+   1.34,
+   0.38
   ],
-  "tris": 42598,
-  "kb": 744,
+  "tris": 80373,
+  "kb": 1766,
   "hq": true,
-  "order": 54
+  "order": 4
  },
  "mannequin_girl": {
   "name": "Mannequin girl",
   "cat": "2026 display",
-  "desc": "Doll-faced girl with long hair in a pleated peach dress and patent shoes.",
+  "desc": "Barefoot mannequin with blank eyes, long loose hair and a gathered peach dress.",
   "id": "mannequin_girl",
   "file": "props/mannequin_girl.glb",
   "thumb": "props/thumbs/mannequin_girl.jpg",
   "size": [
-   0.56,
-   1.25,
-   0.46
+   0.51,
+   1.32,
+   0.43
   ],
-  "tris": 42600,
-  "kb": 812,
+  "tris": 84441,
+  "kb": 1799,
   "hq": true,
-  "order": 54
+  "order": 5
  },
  "horned_figure": {
   "name": "Horned figure",
@@ -1782,31 +1782,31 @@
   "file": "props/horned_figure.glb",
   "thumb": "props/thumbs/horned_figure.jpg",
   "size": [
-   0.66,
-   2.95,
-   0.51
+   0.76,
+   2.91,
+   0.56
   ],
-  "tris": 54300,
-  "kb": 991,
+  "tris": 106593,
+  "kb": 2157,
   "hq": true,
-  "order": 54
+  "order": 6
  },
  "stone_cairn": {
   "name": "Stone cairn + elk skull",
   "cat": "2026 display",
-  "desc": "Fieldstone cairn of 50 weathered slabs, threaded with red and warm string lights, crowned with an elk skull.",
+  "desc": "Altar mound of sixty leaning flagstones with lights glowing in the cracks, crowned with an antlered elk skull.",
   "id": "stone_cairn",
   "file": "props/stone_cairn.glb",
   "thumb": "props/thumbs/stone_cairn.jpg",
   "size": [
-   2.52,
-   1.93,
-   2.61
+   2.5,
+   2.78,
+   2.42
   ],
-  "tris": 94000,
-  "kb": 663,
+  "tris": 102863,
+  "kb": 1608,
   "hq": true,
-  "order": 54
+  "order": 8
  },
  "lawn_tentacles": {
   "name": "Lawn tentacles",
@@ -2275,9 +2275,9 @@
    1.82
   ],
   "tris": 46998,
-  "kb": 1045,
+  "kb": 1159,
   "hq": true,
-  "order": 54
+  "order": 35
  },
  "grasping_arms": {
   "name": "Grasping arms",
@@ -2288,13 +2288,13 @@
   "thumb": "props/thumbs/grasping_arms.jpg",
   "size": [
    1.94,
-   0.8,
+   0.78,
    1.82
   ],
-  "tris": 24588,
-  "kb": 464,
+  "tris": 24589,
+  "kb": 930,
   "hq": true,
-  "order": 54
+  "order": 11
  },
  "seance_table": {
   "name": "S\u00e9ance table",
@@ -2322,7 +2322,7 @@
    2.3
   ],
   "tris": 66852,
-  "kb": 701,
+  "kb": 751,
   "order": 36,
   "hq": true
  },
@@ -2352,7 +2352,7 @@
    3.35
   ],
   "tris": 39314,
-  "kb": 661,
+  "kb": 606,
   "order": 37,
   "hq": true
  },
@@ -2371,8 +2371,8 @@
    1.84,
    0.65
   ],
-  "tris": 28200,
-  "kb": 595,
+  "tris": 28198,
+  "kb": 480,
   "order": 38,
   "hq": true
  },
@@ -2388,11 +2388,11 @@
   "thumb": "props/thumbs/cultist_crimson.jpg",
   "size": [
    0.96,
-   2.03,
+   2.04,
    0.67
   ],
-  "tris": 28200,
-  "kb": 571,
+  "tris": 28199,
+  "kb": 524,
   "order": 39,
   "hq": true
  },
@@ -2407,12 +2407,12 @@
   "file": "props/kneeling_acolyte.glb",
   "thumb": "props/thumbs/kneeling_acolyte.jpg",
   "size": [
-   1.46,
+   1.49,
    1.3,
    1.13
   ],
-  "tris": 28200,
-  "kb": 627,
+  "tris": 28198,
+  "kb": 523,
   "order": 40,
   "hq": true
  },
@@ -2422,18 +2422,18 @@
   "behaviors": [
    "sway_body"
   ],
-  "desc": "Kneeling robed figure with nothing above the collar. No gore, just absence.",
+  "desc": "A gowned figure sunk to its knees, linen pooling on the grass, with nothing above the collar.",
   "id": "headless_worshipper",
   "file": "props/headless_worshipper.glb",
   "thumb": "props/thumbs/headless_worshipper.jpg",
   "size": [
+   1.03,
    0.97,
-   1.09,
-   1.1
+   1.01
   ],
-  "tris": 28200,
-  "kb": 709,
-  "order": 41,
+  "tris": 55585,
+  "kb": 1791,
+  "order": 53,
   "hq": true
  },
  "levitating_woman": {
@@ -2447,13 +2447,13 @@
   "file": "props/levitating_woman.glb",
   "thumb": "props/thumbs/levitating_woman.jpg",
   "size": [
-   0.66,
-   1.02,
-   1.81
+   0.75,
+   0.99,
+   1.82
   ],
-  "tris": 51600,
-  "kb": 1101,
-  "order": 42,
+  "tris": 86375,
+  "kb": 1531,
+  "order": 41,
   "hq": true
  },
  "black_altar": {
@@ -2481,9 +2481,9 @@
    1.37,
    0.72
   ],
-  "tris": 66974,
-  "kb": 848,
-  "order": 43,
+  "tris": 66950,
+  "kb": 873,
+  "order": 42,
   "hq": true
  },
  "horned_idol": {
@@ -2502,18 +2502,18 @@
     0
    ]
   },
-  "desc": "Enthroned goat-headed effigy with spiralled ram horns and a furred head, one hand raised, a candle burning between its horns.",
+  "desc": "Enthroned robed effigy with a real animal skull for a face, spiralled ram horns, one hand raised, a candle burning between the horns.",
   "id": "horned_idol",
   "file": "props/horned_idol.glb",
   "thumb": "props/thumbs/horned_idol.jpg",
   "size": [
    1.28,
-   2.31,
+   2.28,
    1.18
   ],
-  "tris": 58046,
-  "kb": 1069,
-  "order": 44,
+  "tris": 68519,
+  "kb": 1161,
+  "order": 54,
   "hq": true
  },
  "sigil_banner": {
@@ -2533,8 +2533,8 @@
    0.09
   ],
   "tris": 22500,
-  "kb": 303,
-  "order": 45,
+  "kb": 245,
+  "order": 43,
   "hq": true
  },
  "wall_sigil": {
@@ -2554,8 +2554,8 @@
    0.01
   ],
   "tris": 12000,
-  "kb": 306,
-  "order": 46,
+  "kb": 231,
+  "order": 44,
   "hq": true
  },
  "black_candles": {
@@ -2584,8 +2584,8 @@
    1.2
   ],
   "tris": 24318,
-  "kb": 406,
-  "order": 47,
+  "kb": 448,
+  "order": 45,
   "hq": true
  },
  "miniature_house": {
@@ -2611,8 +2611,8 @@
    0.75
   ],
   "tris": 24544,
-  "kb": 433,
-  "order": 48,
+  "kb": 399,
+  "order": 46,
   "hq": true
  },
  "inverted_cross": {
@@ -2641,8 +2641,8 @@
    0.66
   ],
   "tris": 19540,
-  "kb": 327,
-  "order": 49,
+  "kb": 302,
+  "order": 47,
   "hq": true
  },
  "wicker_effigy": {
@@ -2671,8 +2671,8 @@
    1.09
   ],
   "tris": 46500,
-  "kb": 1089,
-  "order": 50,
+  "kb": 1049,
+  "order": 48,
   "hq": true
  },
  "crown_under_glass": {
@@ -2688,8 +2688,8 @@
    0.46
   ],
   "tris": 15476,
-  "kb": 313,
-  "order": 51,
+  "kb": 345,
+  "order": 49,
   "hq": true
  },
  "hanging_poppets": {
@@ -2708,8 +2708,8 @@
    0.16
   ],
   "tris": 27000,
-  "kb": 542,
-  "order": 52,
+  "kb": 610,
+  "order": 50,
   "hq": true
  },
  "shrouded_mirror": {
@@ -2725,8 +2725,8 @@
    0.26
   ],
   "tris": 41438,
-  "kb": 696,
-  "order": 53,
+  "kb": 623,
+  "order": 51,
   "hq": true
  }
 }

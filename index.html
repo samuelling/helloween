@@ -30,7 +30,7 @@
   label { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:6px 0; }
   input[type=range] { width:130px; accent-color:var(--red); }
   input[type=color] { width:44px; height:24px; border:none; background:none; padding:0; }
-  #walkBtn { all:unset; cursor:pointer; display:block; text-align:center; margin:0 0 12px; padding:9px 0;
+  #walkBtn { all:unset; cursor:pointer; display:block; box-sizing:border-box; width:100%; text-align:center; margin:0 0 12px; padding:9px 0;
     border-radius:8px; background:var(--red); color:#000; font:700 14px system-ui; letter-spacing:.03em; }
   #walkBtn:hover { filter:brightness(1.15); }
   #walkHelp { position:absolute; left:50%; bottom:22px; transform:translateX(-50%); display:none; padding:8px 14px;
@@ -78,35 +78,37 @@
     <label><span>Show the photo</span><input type="checkbox" id="showPhoto"></label>
     <h3 style="margin-top:12px">Lighting</h3>
     <label>Night ↔ Day <input type="range" id="day" min="0" max="1" step="0.01" value="0"></label>
-    <label>Red lights <input type="range" id="redPower" min="0" max="3" step="0.01" value="1"></label>
-    <label>Colour <input type="color" id="redColor" value="#ff0904"></label>
-    <label>Glow <input type="range" id="bloom" min="0" max="2" step="0.01" value="0.35"></label>
-    <label>Exposure <input type="range" id="exposure" min="0.2" max="3" step="0.01" value="0.75"></label>
+    <label>Display lights <input type="range" id="redPower" min="0" max="3" step="0.01" value="1"></label>
+    <label>Main colour <input type="color" id="redColor" value="#ff1408"></label>
+    <label>Glow <input type="range" id="bloom" min="0" max="2" step="0.01" value="0.28"></label>
+    <label>Exposure <input type="range" id="exposure" min="0.4" max="6" step="0.01" value="2.2"></label>
   </div>
   <div id="hint">drag to orbit · scroll to zoom · right-drag to pan</div>
   <div id="attrib"></div>
   <div id="crosshair"></div>
-  <div id="walkHelp">WASD / arrows move · mouse looks · Shift run · Space jump · F flashlight · Esc for menu</div>
+  <div id="walkHelp">WASD / arrows move · mouse looks · Shift run · Space jump · F flashlight · 1–9 lighting looks · Esc for menu</div>
   <div id="paused">Click to keep walking</div>
 </section>
 
 <main>
   <h2>Renders next to the real thing</h2>
-  <p class="lede">Each Cycles render (left) comes from a Blender camera placed to match one of our photos (right).
-    The scene is procedural: Python builds the house, porch, cairn, mannequins and all twelve skeletons.
-    Every skeleton has its own rig, so you can repose them in Blender.</p>
+  <p class="lede">Each render (left) comes from a Blender camera placed to match one of our photos (right).
+    The house is built board by board from Python: about 160,000 triangles of clapboards, sashes, louvres and floorboards, dressed in photoscanned paint, wood and stone.
+    The bones are real anatomy and a real deer skull, not sculpts. Only the front was photographed, so the sides, back and roof are invented.</p>
   <div class="pairs" id="pairs"></div>
 
   <h2>Take it apart</h2>
-  <p class="lede">The <code>.blend</code> is fully editable. Select <code>Scene_Controls</code> to change the red colour,
-    turn the candles and windows up or down, or slide from night to day. Every camera shows its reference photo as a background.
-    The build scripts recreate the scene from scratch: change a number and run
-    <code>python3 build_scene.py</code> with Blender 5.x.</p>
+  <p class="lede">Everything is made by scripts you can change and re-run. Think of the light as a mixing desk: the bounce from the red floods, the lit rooms and the night sky are
+    baked as three separate layers, so the sliders and the <em>Stage lighting</em> desk can still remix them live.</p>
   <div class="dl">
-    <a href="blend/helloween.blend" download>helloween.blend (Blender 5.3)</a>
-    <a href="scene.glb" download>scene.glb</a>
-    <a href="https://github.com/samuelling/helloween/tree/main/src">build scripts</a>
+    <a href="https://github.com/samuelling/helloween/tree/main/src/exterior">house and yard scripts</a>
+    <a href="https://github.com/samuelling/helloween/tree/main/src">prop scripts</a>
+    <a href="house.glb" download>house.glb</a>
+    <a href="blend/helloween.blend" download>first version (.blend, November)</a>
   </div>
+  <p class="lede" style="font-size:13px;margin-top:26px">Credits. Human anatomy: BodyParts3D, © The Database Center for Life Science, licensed under
+    <a href="https://creativecommons.org/licenses/by/4.0/">CC Attribution 4.0 International</a> (posed, simplified and re-textured here).
+    Deer skull and jaw: Smithsonian Institution, CC0. Surfaces and garden objects: <a href="https://polyhaven.com">Poly Haven</a> and <a href="https://ambientcg.com">ambientCG</a>, CC0.</p>
 </main>
 <div id="lightbox"><img alt=""></div>
 
@@ -120,14 +122,17 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { initWalk } from './walk.js?v=11';
-import { addNeighborhood } from './neighborhood.js?v=11';
-import { initDecorator } from './decorator.js?v=15';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { initWalk } from './walk.js?v=20';
+import { addNeighborhood } from './neighborhood.js?v=20';
+import { initDecorator } from './decorator.js?v=20';
+import { initStage } from './stage.js?v=20';
+import { light as baked, loadMaterials, bakeLit, skyLit, takeBake, makeSky } from './materials.js?v=20';
 
 const LABELS = {
   Cam_01_Street_Wide: 'From the street', Cam_02_Yard_Front: 'Front yard', Cam_03_Ritual: 'The circle',
@@ -139,16 +144,18 @@ const PUBLIC_PHOTOS = new Set(['IMG_9899.jpeg','IMG_0134.jpeg','IMG_0135.jpeg','
 
 const stage = document.getElementById('stage');
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.25 : 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.AgXToneMapping;
+renderer.shadowMap.autoUpdate = false;                 // the display stands still: redraw shadows only when something moves
+renderer.toneMapping = THREE.NeutralToneMapping;      // keeps the red floodlights red instead of washing them pink
 stage.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
-const NIGHT_BG = new THREE.Color(0x020309), DAY_BG = new THREE.Color(0x8fb3e8);
+const NIGHT_BG = new THREE.Color(0x05070d), DAY_BG = new THREE.Color(0xa9bfdc);
+const sky = makeSky(); scene.add(sky);
 scene.background = NIGHT_BG.clone();
-scene.fog = new THREE.FogExp2(0x020309, 0.022);
+scene.fog = new THREE.FogExp2(0x05070d, 0.008);
 const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 400);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -156,120 +163,151 @@ controls.maxPolarAngle = Math.PI * 0.495;
 controls.maxDistance = 140;
 controls.addEventListener('change', () => {});
 
-const composer = new EffectComposer(renderer);
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));   // 4x anti-aliasing: clapboards and balusters shimmer without it
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.45, 0.3, 1.0);
+// a single not-a-number pixel would spread through the blur and black out the frame: drop them here
+composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: 'varying vec2 u; uniform sampler2D tDiffuse; float k(float x){ return x > 0. ? min(x, 40.) : 0.; } void main(){ vec4 c = texture2D(tDiffuse, u); gl_FragColor = vec4(k(c.r), k(c.g), k(c.b), 1.); }' }));
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.28, 0.45, 1.0);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
 const hemi = new THREE.HemisphereLight(0xbfd4ff, 0x2a2018, 0);
 scene.add(hemi);
-const K_SPOT = 3.2, K_SUN = 1.6, EMIT_K = 0.1;
-const GROUP = { Red_Stake_Spot: 0.16, Red_Uplight_Small: 0.45, Red_Wash_Porch: 1.0 };
 const lights = [];
-let info, walk, deco;
+let info, walk, deco, stageDesk, range = { red: 0, warm: 0, sky: 1 }, envDirty = 2;
 
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight;
-  renderer.setSize(w, h); composer.setSize(w, h);
+  renderer.setSize(w, h); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h);
   camera.aspect = w / h; camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
 
-const draco = new DRACOLoader().setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
-const loader = new GLTFLoader().setDRACOLoader(draco);
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const NO_SHADOW = /glass|lamp|led_|flame|curtain|shade|Room_|grass|wire/i;
+const say = t => { const l = document.getElementById('loading'); if (l) l.textContent = t; };
 
-Promise.all([fetch('scene.json').then(r => r.json()), loader.loadAsync('scene.glb')]).then(async ([json, gltf]) => {
-  info = json;
+async function loadScene() {
+  const root = new THREE.Group(); root.name = 'Scene';
+  say('Hanging the clapboards…');
+  const [mats, house, models] = await Promise.all([loadMaterials(Math.min(8, renderer.capabilities.getMaxAnisotropy())), loader.loadAsync('house.glb?v=2'), loader.loadAsync('models.glb?v=1')]);
+  house.scene.traverse(o => { if (!o.isMesh) return; takeBake(o.geometry); o.material = mats[(o.material.name || '').replace(/^m_/, '')] || o.material;
+    o.receiveShadow = true; o.castShadow = !NO_SHADOW.test(o.name + (o.material.name || '')); if (o.material.transparent) o.renderOrder = 5; });
+  models.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; if (takeBake(o.geometry)) { if (!o.material.userData.b) { bakeLit(o.material); o.material.userData.b = 1; } if (o.material.transparent) { o.material.transparent = false; o.material.alphaTest = 0.4; } } });
+  root.add(house.scene, models.scene);
+  say('Raising the dead…');
+  const disp = await loader.loadAsync('display.glb?v=1');
+  disp.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; if (o.material.emissive?.getHex()) o.castShadow = false; });
+  root.add(disp.scene);
+  // stand-ins so you bump into the skeletons and the altar (posed, skinned bones are slow to test against)
+  const spots = await fetch('spots.json?v=1').then(r => r.json()), ghost = new THREE.MeshBasicMaterial({ visible: false });
+  const post = (name, x, y, z, r, h) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r * .8, r, h, 8), ghost); m.name = name; m.position.set(x, z + h / 2, -y); root.add(m); };
+  for (const [n, [x, y]] of Object.entries(spots)) if (!n.startsWith('Porch')) post(n + '_body', x, y, 0, .27, 1.2);
+  post('Cairn_body', -3.3, -5.3, 0, 1.0, .9);
+  scene.add(root); return root;
+}
+
+Promise.all([fetch('scene.json?v=20').then(r => r.json()), fetch('light.json?v=1').then(r => r.json()), loadScene()]).then(async ([json, rng, root]) => {
+  info = json; range = rng;
   info.cameras.push({ name: 'Block', photo: '', pos: [38, 42, 70], target: [0, 0, 5], vfov: 45 });
-  gltf.scene.traverse(o => {
-    if (o.isMesh) {
-      o.castShadow = true; o.receiveShadow = true;
-      const m = o.material;
-      if (m && m.emissive && m.emissive.getHex() !== 0) {
-        o.castShadow = false;
-        if (!m.userData.scaled) { m.emissiveIntensity *= EMIT_K; m.userData.scaled = true; }
-      }
-    }
-  });
-  scene.add(gltf.scene);
   let hood = null;
-  try { hood = await addNeighborhood(scene); $('attrib').textContent = hood.attribution; }
+  try { hood = await addNeighborhood(scene); $('attrib').textContent = hood.attribution; hood.group.traverse(o => o.isMesh && skyLit(o.material)); }
   catch (e) { console.warn('neighbourhood failed', e); }
-  walk = initWalk({ scene, camera, renderer, orbit: controls, root: gltf.scene,
+  walk = initWalk({ scene, camera, renderer, orbit: controls, root,
     extraFloors: hood ? hood.floors : [], extraWalls: hood ? hood.walls : [], extent: hood ? hood.extent : 38, ui: {
     onWalk: on => { if (on && deco) deco.setDecorating(false); document.body.classList.toggle('walking', on); $('walkBtn').textContent = on ? '✕ Stop walking' : '🚶 Walk around';
                     $('paused').style.display = 'none'; },
     onPaused: () => { $('paused').style.display = 'grid'; } } });
   for (const L of info.lights) {
-    let l;
     const col = new THREE.Color().setRGB(...L.color);
-    if (L.type === 'SPOT' || L.type === 'POINT') {
-      const cd = L.watts / (4 * Math.PI) * K_SPOT;
-      l = L.type === 'SPOT'
-        ? new THREE.SpotLight(col, cd, 0, L.angle, Math.min(1, L.blend + 0.2), 2)
-        : new THREE.PointLight(col, cd, 0, 2);
-      if (L.type === 'SPOT') { l.target.position.set(...L.target); scene.add(l.target); }
-      if (L.name.startsWith('Red_Wash')) {
-        L.pos = [L.pos[0], L.pos[1] + 1.4, L.pos[2] + 1.0];   // lift off the ground: avoids a blown-out hotspot
-        l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.bias = -0.0004;
-      }
-    } else if (L.type === 'SUN') {
-      l = new THREE.DirectionalLight(col, 0);
-      l.target.position.set(0, 4, 0); scene.add(l.target);
-      if (L.name === 'Day_Sun') {
-        l.castShadow = true; l.shadow.mapSize.set(2048, 2048);
-        Object.assign(l.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 90 });
-        l.shadow.bias = -0.0005;
-      }
-    }
-    if (!l) continue;
-    if (L.type !== 'SUN') l.position.set(...L.pos);
+    let l;
     if (L.type === 'SUN') {
-      const dir = new THREE.Vector3(...L.target).sub(new THREE.Vector3(...L.pos)).normalize();
-      l.position.copy(new THREE.Vector3(0, 4, 0).addScaledVector(dir, -40));
+      l = new THREE.DirectionalLight(col, 0); l.position.set(-20, 26, 24); l.target.position.set(0, 2, 0); scene.add(l.target);
+      l.castShadow = true; l.shadow.mapSize.set(4096, 4096); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.02;
+      Object.assign(l.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 90 });
+    } else {
+      l = L.type === 'SPOT' ? new THREE.SpotLight(col, 0, 0, L.angle, L.blend, 2) : new THREE.PointLight(col, 0, 9, 2);
+      l.position.set(...L.pos);
+      if (L.type === 'SPOT') { l.target.position.set(...L.target); scene.add(l.target); }
+      if (L.shadow) { l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.bias = -0.0006; l.shadow.normalBias = 0.012; l.shadow.radius = 2.5; l.shadow.camera.near = 0.2; l.shadow.camera.far = 30; }
     }
-    l.userData = L;
-    scene.add(l); lights.push(l);
+    l.userData = L; scene.add(l); lights.push(l);
   }
   buildViews(); buildPairs(); applyLighting(); resize();
   goTo(info.cameras[0], false);
   document.getElementById('loading').remove();
-  deco = initDecorator({ scene, camera, renderer, orbit: controls, root: gltf.scene, hood,
+  scene.traverse(o => { if (o.isMesh && o.material.userData?.power) glows.add(o.material); });
+  stageDesk = initStage({ scene, camera, lights, setRed: c => { $('redColor').value = c; }, invalidate: () => { envDirty = 12; }, onOpen: () => { deco?.setDecorating(false); if (walk.on) walk.exit(); } });
+  deco = initDecorator({ scene, camera, renderer, orbit: controls, root, hood, stage: stageDesk,
     redLights: lights.filter(l => l.userData.red) });
-  window.__hw = { THREE, scene, camera, deco, walk };
-  const clock = new THREE.Clock();
+  window.__hw = { THREE, scene, camera, deco, walk, stage: stageDesk, renderer, composer, controls, goTo: n => goTo(info.cameras.find(c => c.name === n), false), lights };
+  applyLighting(); renderer.shadowMap.needsUpdate = true;
+  const clock = new THREE.Clock(); let frame = 0, slow = 0.016, since = 0;
   renderer.setAnimationLoop(() => {
     const dt = clock.getDelta();
     if (walk && walk.on) walk.update(dt); else { controls.update(); tween(); }
+    frameLighting();
     deco.update();
+    // shadows: every other frame while props are out or being moved, otherwise only when asked
+    if (deco.busy?.() ? frame++ % 2 === 0 : frame++ < 6) renderer.shadowMap.needsUpdate = true;
+    if (envDirty && --envDirty === 0) captureReflections();
     composer.render();
+    // keep it smooth: if frames run long, trade a little sharpness for speed
+    if (!document.hidden && dt < 0.5) { slow = slow * 0.97 + dt * 0.03; if (++since > 120 && slow > 0.030 && renderer.getPixelRatio() > 0.7) { renderer.setPixelRatio(Math.max(0.7, renderer.getPixelRatio() * 0.8)); resize(); since = 0; slow = 0.02; } }
   });
   if (location.hash === '#walk') walk.enter();
 }).catch(e => { document.getElementById('loading').textContent = 'Could not load the scene: ' + e; });
 
 // ------------------------------------------------------------ lighting controls
 const $ = id => document.getElementById(id);
+const PI = Math.PI, glows = new Set(), tmpC = new THREE.Color();
+let day = 0;
+/** Slow things: day/night, fog, exposure. Runs when a slider moves. */
 function applyLighting() {
-  const d = +$('day').value, p = +$('redPower').value;
-  const rc = new THREE.Color($('redColor').value);
-  for (const l of lights) {
-    const L = l.userData;
-    if (L.red) { l.color.copy(rc); l.intensity = L.watts / (4 * Math.PI) * K_SPOT * p * (1 - d) * (GROUP[L.data] ?? 1); }
-    else if (L.name === 'Day_Sun') l.intensity = 4.5 * K_SUN * d;
-    else if (L.name === 'Night_Street_Fill') l.intensity = 0.05 * K_SUN * (1 - d);
-    else if (L.type === 'POINT') l.intensity = L.watts / (4 * Math.PI) * K_SPOT * (1 - 0.8 * d);
-  }
-  hemi.intensity = 0.025 * (1 - d) + 1.1 * d;
-  scene.background.copy(NIGHT_BG).lerp(DAY_BG, d);
-  scene.fog.color.copy(scene.background);
-  scene.fog.density = 0.022 * (1 - d) + 0.004 * d;
+  const d = day = +$('day').value;
+  for (const l of lights) if (l.userData.type === 'SUN') { l.intensity = 3.2 * PI * d; l.visible = d > 0.01; }
+  sky.material.uniforms.day.value = d;
+  scene.fog.color.copy(NIGHT_BG).lerp(DAY_BG, d); scene.background.copy(scene.fog.color);
+  scene.fog.density = 0.008 * (1 - d) + 0.0025 * d;
   scene.userData.day = d;
   scene.traverse(o => { if (o.userData.nightGlow) o.material.emissiveIntensity = o.userData.nightGlow * (1 - 0.9 * d); });
   bloom.strength = +$('bloom').value * (1 - 0.8 * d);
-  renderer.toneMappingExposure = +$('exposure').value;
+  renderer.toneMappingExposure = +$('exposure').value * (1 - .62 * d);
+  renderer.shadowMap.needsUpdate = true; envDirty = 12;
 }
-for (const id of ['day', 'redPower', 'redColor', 'bloom', 'exposure']) $(id).addEventListener('input', applyLighting);
+/** Every frame: the lighting desk moves the lamps, and the baked bounce, windows and lenses follow them. */
+function frameLighting() {
+  const d = day, R = stageDesk.update(d, +$('redPower').value);
+  baked.uRed.value.copy(R.bounce).multiplyScalar(PI * range.red);
+  baked.uWarm.value.setRGB(1.9, 1.24, .70).multiply(R.warm).multiplyScalar(PI * range.warm * (1 - 0.75 * d));
+  baked.uSky.value.setRGB(.0088, .0122, .0185).multiply(R.sky).multiplyScalar(PI * (1 - d)).add(tmpC.setRGB(.40, .52, .74).multiplyScalar(PI * .8 * d));
+  sky.material.uniforms.tint.value.copy(R.sky);
+  // things you place aren't in the bake: give them an average of the same light
+  hemi.color.setRGB(.010, .0135, .020).multiply(R.sky).add(tmpC.copy(R.bounce).multiplyScalar(.03)).lerp(tmpC.setRGB(.24, .30, .42), d);
+  hemi.groundColor.copy(R.bounce).multiplyScalar(.055).lerp(tmpC.setRGB(.16, .15, .13), d); hemi.intensity = PI;
+  const w = Math.max(R.warm.r, R.warm.g, R.warm.b);
+  for (const m of glows) {
+    const red = m.name === 'spotglass' || m.name === 'led_red';
+    if (m.name === 'spotglass') { const q = Math.max(R.lens.r, R.lens.g, R.lens.b, 1e-5); m.emissive.copy(R.lens).multiplyScalar(1 / q); m.emissiveIntensity = m.userData.power * Math.min(1.5, q); }
+    else m.emissiveIntensity = m.userData.power * (1 - 0.7 * d) * (red ? 1 : w);
+  }
+  scene.environmentIntensity = d > .5 ? 1 : envLevel > 0 ? THREE.MathUtils.clamp((R.bounce.r + R.bounce.g + R.bounce.b + .4) / envLevel, .1, 2.5) : 1;
+  if (envDirty === 1) envLevel = R.bounce.r + R.bounce.g + R.bounce.b + .4;
+}
+let envLevel = 0;
+window.addEventListener('helloween:relight', applyLighting);
+// reflections in the wet street and the window glass: a look around from the middle of the road
+const cubeRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+const cube = new THREE.CubeCamera(0.2, 320, cubeRT), pmrem = new THREE.PMREMGenerator(renderer); cube.position.set(0.5, 1.1, 12.6);
+let envRT = null;
+function captureReflections() {
+  const tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; const old = scene.environment; scene.environment = null;
+  cube.update(renderer, scene); const rt = pmrem.fromCubemap(cubeRT.texture); renderer.toneMapping = tm;
+  scene.environment = rt.texture; envRT?.dispose(); envRT = rt;
+}
+for (const id of ['day', 'redPower', 'bloom', 'exposure']) $(id).addEventListener('input', applyLighting);
+$('redColor').addEventListener('input', e => stageDesk?.setMain(e.target.value));
 
 // ------------------------------------------------------------ camera presets
 let anim = null, current = null;
@@ -305,7 +343,7 @@ function buildViews() {
   const box = $('views');
   for (const c of info.cameras) {
     const b = document.createElement('button');
-    b.textContent = LABELS[c.name] || c.name; b.dataset.cam = c.name;
+    b.textContent = LABELS[c.name] || c.name.replace(/_/g, ' '); b.dataset.cam = c.name;
     b.onclick = () => goTo(c); box.appendChild(b);
   }
 }

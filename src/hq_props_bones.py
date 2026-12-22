@@ -9,7 +9,8 @@ import hq_lib as H
 import sdf as S
 import hq_skeleton as SK
 import hq_animal as A
-from hq_skull_sdf import cranium_sdf, mandible_sdf, teeth_sdf
+from hq_skull_sdf import cranium_sdf, mandible_sdf, teeth_sdf, sculpt_cranium, sculpt_mandible
+import anat as AN
 from hq_registry import hq
 
 E, C, B, CH = S.ellipsoid, S.cone, S.blade, S.chain
@@ -28,7 +29,7 @@ def parent(objs, root):
         mw = o.matrix_world.copy(); o.parent = root; o.matrix_world = mw
 
 
-def skull_objs(M, name, vox=0.0016, jaw=True, targets=(6000, 2000, 1400), mat="bone"):
+def skull_objs(M, name, vox=0.0016, jaw=True, targets=(12000, 2400, 3000), mat="bone"):
     """A full-size human skull as 2-3 meshes in skull space (origin = cranium centre)."""
     sk = S.noisy(S.noisy(cranium_sdf(), 0.001, 22, 2), 0.0004, 90, 2)
     out = [mk(sk, name + "_cranium", vox, M[mat], targets[0])]
@@ -67,8 +68,26 @@ def vert_local(rb, h, kind="T", spine=1.0):
     return S.union(*parts, k=0.2 * rb)
 
 
+_sculpt_long, _sculpt_vert = long_bone, vert_local
+def long_bone(a, b, r, knob=1.45):
+    """Real femur stretched between a and b."""
+    v, f = AN.femur(); lo, hi = v[:, 2].min(), v[:, 2].max(); c = np.median(v, 0)
+    a, b = np.asarray(a, float), np.asarray(b, float); L = np.linalg.norm(b - a); q = r / 0.0145
+    w = np.stack([(v[:, 0] - c[0]) * q, (v[:, 1] - c[1]) * q, (v[:, 2] - lo) / (hi - lo) * L], 1)
+    F = np.asarray(S.frame(a, b), float)
+    return S.MeshN(w @ F.T + a, f)
+
+
+def vert_local(rb, h, kind="T", spine=1.0):
+    """Real thoracic vertebra, body on the local Z axis, spinous process toward +Y."""
+    v, f = AN.vertebra(); y0 = v[:, 1].min(); w = v - np.array((0, y0, v[:, 2].mean())); q = rb / 0.0155
+    body = w[w[:, 1] < 0.02]; w = w - np.array((0, 0.0145, body[:, 2].mean()))
+    w = w * q; w[:, 2] *= min(1.6, max(0.6, h * 0.95 / (np.ptp(body[:, 2]) * q))); w[:, 1] = np.where(w[:, 1] > 0, w[:, 1] * (0.75 + 0.25 * spine), w[:, 1])
+    return S.MeshN(w, f)
+
+
 # =========================================================================== skeleton
-@hq("skeleton", 1536)
+@hq("skeleton", 2048)
 def skeleton(M):
     root = PL.root_empty("skeleton")
     ob = SK.build("Skeleton_Body", M)
@@ -80,16 +99,15 @@ def skeleton(M):
 
 
 # =========================================================================== skulls
-@hq("giant_skull", 1024)
+@hq("giant_skull", 2048)
 def giant_skull(M):
     root = PL.root_empty("giant_skull")
     K = 7.0
-    sk = S.noisy(S.noisy(cranium_sdf(), 0.0012, 20, 3, ridged=True), 0.0004, 80, 2)
-    objs = [mk(sk, "Giant_Skull", 0.0013, M["bone_old"], 22000),
-            mk(S.noisy(mandible_sdf(), 0.0005, 70, 2), "Giant_Jaw", 0.0013, M["bone_old"], 6000),
-            mk(S.union(teeth_sdf(True), teeth_sdf(False)), "Giant_Teeth", 0.0007, M["tooth"], 3000)]
+    big = H.hq_mat("HQ_Bone_Weathered@7", (0.36, 0.29, 0.2), (0.78, 0.71, 0.58), 0.6, 9, 0.7, 50, kind="bone", rough2=0.9)
+    objs = [mk(cranium_sdf(), "Giant_Skull", 0.0013, big, 42000), mk(mandible_sdf(), "Giant_Jaw", 0.0013, big, 5576),
+            mk(S.union(teeth_sdf(True), teeth_sdf(False)), "Giant_Teeth", 0.0007, H.hq_mat("HQ_Tooth@7", (0.55, 0.46, 0.3), (0.86, 0.8, 0.66), 0.32, 20, 0.1, 80), 12000)]
     for sx in (-1, 1):
-        mb = BP.MB(); mb.sphere((sx * 0.031, -0.082, -0.03), 0.012, segs=(16, 10))
+        mb = BP.MB(); mb.sphere((sx * 0.032, -0.045, -0.028), 0.0085, segs=(16, 10))
         objs.append(mb.obj("Eye_Glow_" + ("L" if sx > 0 else "R"), [M["eye_red"]]))
     for o in objs:
         o.matrix_world = mat4((0, 0, 0.137 * K), (0, 0, 0), K) @ o.matrix_world
@@ -234,7 +252,7 @@ def cervid(M, name, kind, k, ant_scale, ant_k):
             mk(A.antlers_sdf(kind, ant_scale, ant_k), name + "_Antlers", 0.0028 * ant_scale, M["antler"], 9000)]
 
 
-@hq("elk_skull", 1024)
+@hq("elk_skull", 1536)
 def elk_skull(M):
     root = PL.root_empty("elk_skull")
     objs = cervid(M, "Elk", "elk", 1.69, 1.25, 1.69)
@@ -244,7 +262,7 @@ def elk_skull(M):
     return {"name": "Elk skull", "cat": "Bones", "desc": "Weathered elk skull with a full, ridged rack."}
 
 
-@hq("antler_stave", 1024)
+@hq("antler_stave", 1536)
 def antler_stave(M):
     root = PL.root_empty("antler_stave")
     h = 2.35
@@ -427,7 +445,7 @@ def giant_spider(M):
     body = S.union(body, *rings, k=0.02)
     body = S.noisy(S.noisy(body, 0.004, 10, 2), 0.0012, 60, 2)
     ob = mk(body, "Spider_body", 0.006, M["chitin"], 12000); H.assign_group(ob, "body"); objs.append(ob)
-    mark = S.move(S.union(cranium_sdf(), mandible_sdf()), dx=0, dy=0.44, dz=0.995, rx=-1.2, s=1.25)
+    mark = S.move(S.union(sculpt_cranium(), sculpt_mandible()), dx=0, dy=0.44, dz=0.995, rx=-1.2, s=1.25)
     ob = mk(mark, "Spider_skullmark", 0.0022, M["eye_red"], 3000); H.assign_group(ob, "body"); objs.append(ob)
     mb = BP.MB()
     for x, y, z, r in [(0.05, -0.33, 0.6, 0.035), (-0.05, -0.33, 0.6, 0.035), (0.11, -0.3, 0.62, 0.022), (-0.11, -0.3, 0.62, 0.022),

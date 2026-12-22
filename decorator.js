@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { initRig, applyPreset, presetsFor, capturePose, applyPose } from './poses.js?v=11';
+import { initRig, applyPreset, presetsFor, capturePose, applyPose } from './poses.js?v=20';
 
 const LIGHTS = {
   spot:     { name: 'Spotlight', icon: '🔦', type: 'spot', color: '#ff2a12', intensity: 260, angle: 22, penumbra: 0.4, desc: 'Aimable ground spot. Rotate it to aim.' },
@@ -27,7 +27,7 @@ const LIGHTS = {
 const EFFECTS = ['steady', 'flicker', 'pulse', 'strobe', 'cycle', 'sweep'];
 const ORIGINAL_GROUPS = {
   'Skeletons': /^(Porch_)?Skeleton_/, 'Girls': /^Girl_/, 'Antler staves': /^Stave_/, 'Cairn': /^Cairn_/,
-  'Horned figure + candles': /^(Horned_Figure|Oryx|LED_Candle|Candle)/, 'Porch props': /^(Rocking_Chair|Wreath|Ram_Horns|Star_Lantern|Pumpkin_)/,
+  'Horned figure + candles': /^(Horned_Figure|Oryx|LED_Candle|Candle)/, 'Porch props': /^(Rocking_Chair|Wreath|Ram_Horns|Star_Lantern|Hanging_Baskets)/,
 };
 
 export function initDecorator(ctx) {
@@ -69,7 +69,7 @@ export function initDecorator(ctx) {
   #insp button.on { background:#ff3b2a; color:#000; border-color:#ff3b2a; }
   #insp input[type=range] { width:140px; accent-color:#ff3b2a; }
   #insp .muted, #decor .muted { color:#8d8580; font-size:11px; }
-  #decorBtn { all:unset; cursor:pointer; display:block; text-align:center; margin:0 0 12px; padding:9px 0; border-radius:8px;
+  #decorBtn { all:unset; cursor:pointer; display:block; box-sizing:border-box; width:100%; text-align:center; margin:0 0 12px; padding:9px 0; border-radius:8px;
     border:1px solid #ff3b2a; color:#ff3b2a; font:700 14px system-ui; }
   body.decorating #decorBtn { background:#ff3b2a; color:#000; }
   #placeHint { position:absolute; left:50%; top:14px; transform:translateX(-50%); padding:7px 12px; border-radius:8px;
@@ -109,7 +109,7 @@ export function initDecorator(ctx) {
   // ------------------------------------------------------------------ catalog + drawer
   let tab = 'Occult';
   async function loadCatalog() {
-    const c = await fetch('props/catalog.json?v=11').then(r => r.json());
+    const c = await fetch('props/catalog.json?v=20').then(r => r.json());
     Object.assign(catalog, c);
     const cats = [...new Set(Object.values(c).map(p => p.cat))];
     const order = ['Occult', 'Bones', 'Creatures', 'Ghouls', 'Graveyard', 'Spooky stuff', 'Lights', 'Effects', '2026 display'];
@@ -134,7 +134,7 @@ export function initDecorator(ctx) {
 
   // ------------------------------------------------------------------ building instances
   async function getGLTF(id) {
-    if (!cache[id]) cache[id] = loader.loadAsync(catalog[id].file);
+    if (!cache[id]) cache[id] = loader.loadAsync(catalog[id].file + '?v=20');
     return cache[id];
   }
   async function makeProp(id) {
@@ -360,7 +360,7 @@ export function initDecorator(ctx) {
     ray.setFromCamera(mouse, camera);
     return ray.intersectObjects(objs, true).filter(h => visibleChain(h.object) && !isGizmo(h.object));
   }
-  const visibleChain = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+  const visibleChain = o => { if (o.material?.visible === false || o.isSkinnedMesh) return false; for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
   const isGizmo = o => { for (let p = o; p; p = p.parent) if (p === ghost) return true; return false; };
   const surfaces = () => [house, ...(hood ? [hood.group] : []), decor];
 
@@ -576,10 +576,12 @@ export function initDecorator(ctx) {
   function setOriginal(group, show) {
     const re = ORIGINAL_GROUPS[group];
     house.traverse(o => { if (re.test(o.name)) o.visible = show; });
+    dispatchEvent(new Event('helloween:relight'));
     if (show) hiddenGroups.delete(group); else hiddenGroups.add(group);
   }
   function setRedLights(show) {
     for (const l of redLights) l.visible = show;
+    dispatchEvent(new Event('helloween:relight'));
     if (show) hiddenGroups.delete('Red lights'); else hiddenGroups.add('Red lights');
   }
   function originalsMenu() {
@@ -626,8 +628,8 @@ export function initDecorator(ctx) {
     o.position.fromArray(s.pos); o.quaternion.fromArray(s.quat); o.scale.fromArray(s.scale);
     return o;
   }
-  function serialize() {
-    return { v: 1, items: decor.children.map(serializeItem), hidden: [...hiddenGroups] };
+  function serialize(withStage = false) {        // lighting travels with files and links, but isn't part of undo
+    return { v: 1, items: decor.children.map(serializeItem), hidden: [...hiddenGroups], ...(withStage ? { stage: ctx.stage?.serialize() } : {}) };
   }
   let building = false;
   async function load(state) {
@@ -671,20 +673,20 @@ export function initDecorator(ctx) {
     if (a === 'redo') doRedo();
     if (a === 'clear' && confirmClear()) { await load({ items: [], hidden: [] }); commit(); }
     if (a === 'export') {
-      const blob = new Blob([JSON.stringify(serialize(), null, 1)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify(serialize(true), null, 1)], { type: 'application/json' });
       const aEl = document.createElement('a'); aEl.href = URL.createObjectURL(blob); aEl.download = 'helloween-layout.json'; aEl.click();
     }
     if (a === 'import') fileIn.click();
     if (a === 'originals') originalsMenu();
     if (a === 'share') {
-      const url = location.origin + location.pathname + '#d=' + await toB64(JSON.stringify(serialize()));
+      const url = location.origin + location.pathname + '#d=' + await toB64(JSON.stringify(serialize(true)));
       try { await navigator.clipboard.writeText(url); e.target.textContent = '✓ Link copied'; }
       catch (err) { prompt('Copy this link:', url); }
       setTimeout(() => e.target.textContent = '🔗 Share', 2000);
     }
   });
   const confirmClear = () => { insp.innerHTML = '<span class="muted">Cleared. Undo brings it back.</span>'; return true; };
-  fileIn.onchange = async () => { const f = fileIn.files[0]; if (!f) return; await load(JSON.parse(await f.text())); commit(); fileIn.value = ''; };
+  fileIn.onchange = async () => { const f = fileIn.files[0]; if (!f) return; const st = JSON.parse(await f.text()); await load(st); ctx.stage?.load(st.stage); commit(); fileIn.value = ''; };
 
   // ------------------------------------------------------------------ keys
   addEventListener('keydown', e => {
@@ -760,7 +762,7 @@ export function initDecorator(ctx) {
     switch (u.effect) {
       case 'flicker': k = 0.7 + 0.2 * Math.sin(t * 11 + ph) * Math.sin(t * 6.7) + 0.15 * Math.random(); break;
       case 'pulse': k = 0.55 + 0.45 * Math.sin(t * 2 + ph); break;
-      case 'strobe': k = (Math.floor(t * 9 + ph) % 2) ? 1 : 0; break;
+      case 'strobe': { const hz = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : window.__hwFast ? 9 : 2.8; k = hz ? ((t * hz + ph) % 1 < 0.2 ? 1 : 0) : 0.5; break; }   // 3 flashes a second unless the lighting desk allows more
       case 'cycle': col = new THREE.Color().setHSL((t * 0.05 + ph) % 1, 1, 0.5); break;
       case 'sweep': if (u.head) { u.head.rotation.y = 0.9 * Math.sin(t * 0.35 + ph); } break;
     }
@@ -778,11 +780,11 @@ export function initDecorator(ctx) {
     const m = location.hash.match(/#d=([\w-]+)/);
     if (m) { try { state = JSON.parse(await fromB64(m[1])); } catch (e) { console.warn('bad share link', e); } }
     if (!state) { try { state = JSON.parse(localStorage.getItem('helloween-layout') || 'null'); } catch (e) {} }
-    if (state) await load(state);
+    if (state) { await load(state); if (state.stage) ctx.stage?.load(state.stage); }
     commit();
     if (m) setDecorating(false);
   })();
 
-  return { update, ready, setDecorating, get decorating() { return document.body.classList.contains('decorating'); },
+  return { update, ready, setDecorating, busy: () => decor.children.length > 0 || !!ghost || !!selected, get decorating() { return document.body.classList.contains('decorating'); },
            exitForWalk: () => { setDecorating(false); }, decor };
 }

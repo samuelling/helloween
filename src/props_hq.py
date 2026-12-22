@@ -12,7 +12,7 @@ import build_props as BP
 import hq_lib as H
 
 OUT = PL.OUT
-GT = "/tmp/gt/node_modules/.bin/gltf-transform"
+GT = "/home/claude/tools/node_modules/.bin/gltf-transform"
 from hq_registry import HQ, hq
 
 
@@ -36,6 +36,9 @@ def quantize(path):
     if not os.path.exists(GT):
         return
     tmp = path + ".q.glb"
+    r = subprocess.run([GT, "webp", path, tmp, "--quality", "84"], capture_output=True, text=True)
+    if r.returncode == 0 and os.path.exists(tmp) and os.path.getsize(tmp) > 2000: os.replace(tmp, path)
+    else: print("webp failed", (r.stdout + r.stderr)[-300:])
     r = subprocess.run([GT, "meshopt", path, tmp, "--level", "medium"], capture_output=True, text=True)
     if r.returncode == 0 and os.path.exists(tmp):
         os.replace(tmp, path)

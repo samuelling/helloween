@@ -600,37 +600,32 @@ def giant_moth(M):
             "desc": "1.3 m fuzzy moth with feathered antennae and painted wings whose red eyespots glow, slowly fanning."}
 
 
-@hq("stone_cairn", 1024)
+@hq("stone_cairn", 1536)
 def stone_cairn(M):
     gmats(M)
     root = PL.root_empty("stone_cairn")
-    rnd = random.Random(31)
-    variants = []
-    for vi in range(5):
-        rock = S.box((0, 0, 0), (0.62, 0.48, 0.22), 0.07)
-        rock = S.noisy(S.noisy(S.warp(rock, 0.07, 1.6 + 0.3 * vi), 0.015, 5, 3, ridged=True), 0.003, 30, 2)
-        variants.append(mk(rock, f"Rock_{vi}", 0.008, M["rock"], 1400))
-    layers = [(1.05, 0.0, 15), (0.85, 0.12, 13), (0.65, 0.24, 10), (0.45, 0.36, 7), (0.25, 0.47, 4), (0.0, 0.56, 1)]
-    objs, i = [], 0
-    for R, z, n in layers:
+    rnd = random.Random(31); variants = []; NV = 9
+    for vi in range(NV):                                 # split flagstone: angular outline, near-flat faces, broken edges
+        m = rnd.choice((5, 5, 6, 6, 7)); A0 = rnd.uniform(0, 6.28); poly = []
+        for q in range(m): a = A0 + 2 * math.pi * (q + rnd.uniform(-.24, .24)) / m; r = rnd.uniform(.74, 1.08); poly.append((r * .27 * rnd.uniform(1, 1.12) * math.cos(a), r * .25 * math.sin(a)))
+        rock = S.prism(poly, -.04, .04, .012); rock = S.noisy(S.noisy(S.warp(rock, .022, 3.2 + .2 * vi), .011, 7, 4, ridged=True), .0022, 34, 3); variants.append(mk(rock, f"Rock_{vi}", .0065, M["rock"], 1300))
+    objs, i = [], 0; RB, HC = 1.08, .92                    # a steep closed cone, laid like shingles from the ground up
+    for u, n, sc in ((.02, 13, 1.25), (.17, 12, 1.12), (.33, 11, 1.02), (.49, 9, .95), (.64, 7, .86), (.79, 5, .76), (.92, 3, .66)):
         for j in range(n):
-            a = 2 * math.pi * j / n + rnd.uniform(-0.15, 0.15) + z * 3
-            rr = R * rnd.uniform(0.85, 1.05)
-            tilt = 0.32 if R > 0.3 else 0.12
-            rot = (rnd.uniform(-0.2, 0.2) - tilt * math.sin(a), tilt * math.cos(a) + rnd.uniform(-0.2, 0.2), a + rnd.uniform(-0.6, 0.6))
-            sc = rnd.uniform(0.8, 1.15)
-            Mx = mat4((rr * math.cos(a), rr * math.sin(a), z + 0.05), rot) @ Matrix.Diagonal((sc * rnd.uniform(0.9, 1.25) * 0.68, sc * 0.68, sc * rnd.uniform(0.9, 1.5) * 0.6, 1))
-            objs.append(H.instance(variants[i % 5], f"Cairn_Stone_{i:02d}", Mx)); i += 1
+            a = 2 * math.pi * (j + rnd.uniform(-.2, .2)) / n + u * 5; r = RB * (1 - u) * rnd.uniform(.95, 1.04); z = HC * u * rnd.uniform(.96, 1.03) + .07; sl = math.atan2(HC, RB) + rnd.uniform(-.16, .1) + (.12 if u < .1 else 0)
+            nrm = V((math.cos(a) * math.sin(sl), math.sin(a) * math.sin(sl), math.cos(sl))); q = nrm.to_track_quat("Y", "X").to_matrix().to_4x4(); k = sc * rnd.uniform(.88, 1.12)
+            Mx = Matrix.Translation((r * math.cos(a), r * math.sin(a), z)) @ q @ Matrix.Rotation(rnd.uniform(-.2, .2), 4, "X") @ Matrix.Rotation(rnd.uniform(-.14, .14), 4, "Z") @ Matrix.Rotation(rnd.uniform(0, 6.28), 4, "Y") @ Matrix.Diagonal((k, rnd.uniform(.9, 1.25), k * rnd.uniform(.9, 1.1), 1)); objs.append(H.instance(variants[i % NV], f"Cairn_Stone_{i:02d}", Mx)); i += 1
+    objs.append(mk(S.noisy(S.revolve((0, 0, 0), [(.80, -.04), (.70, .1), (.36, .46), (.06, .80)], None), .02, 5, 2), "Cairn_Core", .02, M["dirt"] if "dirt" in M else M["rock"], 900))
     remove(variants)
     sk = cervid(M, "Cairn_Elk", "elk", 1.69, 1.25, 1.69)
     for o in sk:
-        o.matrix_world = mat4((0, -0.05, 0.74), (math.radians(18), 0, 0.3)) @ o.matrix_world
+        o.matrix_world = mat4((0.02, 0.10, 1.10), (math.radians(8), 0, 0.12)) @ o.matrix_world
     objs += sk
     pts = []
     for j in range(60):
         a = rnd.uniform(0, 2 * math.pi); r = rnd.uniform(0.15, 1.3)
-        pts.append((r * math.cos(a), r * math.sin(a), max(0.03, 0.6 * (1 - r / 1.25)) + 0.07))
+        r *= .84; pts.append((r * math.cos(a), r * math.sin(a), max(0.03, 0.92 * (1 - r / 1.08)) + 0.075))
     objs.append(led(M, pts, "Cairn_String_Lights"))
     parent(objs, root)
     return {"name": "Stone cairn + elk skull", "cat": "2026 display",
-            "desc": "Fieldstone cairn of 50 weathered slabs, threaded with red and warm string lights, crowned with an elk skull."}
+            "desc": "Altar mound of sixty leaning flagstones with lights glowing in the cracks, crowned with an antlered elk skull."}

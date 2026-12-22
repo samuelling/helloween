@@ -57,6 +57,13 @@ def hand_sdf(wrist, fwd, palm, k=1.0, curl=0.3, spread=0.12, skinny=1.0):
     return S.union(*parts, k=0.008 * k)
 
 
+_sculpt_hand = hand_sdf
+def hand_sdf(wrist, fwd, palm, k=1.0, curl=0.3, spread=0.12, skinny=1.0):
+    """The scanned human hand (BodyParts3D), mirrored for the right arm."""
+    import hq_figure as FG
+    return FG.real_hand(wrist, fwd, palm, 0.19 * k, 1 if np.asarray(wrist, float)[0] >= 0 else -1)
+
+
 def hood_local(k=1.0):
     outer = S.union(E((0, 0.02, 0.0), (0.135 * k, 0.16 * k, 0.175 * k)),
                     C((0, 0.07 * k, 0.09 * k), (0, 0.19 * k, 0.17 * k), 0.07 * k, 0.012 * k),
@@ -338,7 +345,7 @@ def kneeling_acolyte(M):
                         "Bowed, kneeling worshipper in a pooled robe, arms spread low, palms down.", 3)
 
 
-@hq("headless_worshipper", 1024)
+@hq("headless_worshipper_v1", 1024)
 def headless_worshipper(M):
     return cultist_prop(M, "headless_worshipper", "Headless worshipper", "robe_white", "clasped", True, False,
                         "Kneeling robed figure with nothing above the collar. No gore, just absence.", 4)
@@ -423,28 +430,25 @@ def horned_idol(M):
         objs.append(mk(hand_sdf(wr, (0, -0.1, 1) if raise_ else (0, -1, -0.5), (0, -1, 0) if raise_ else (0, 0, -1), 1.35, curl=0.15 if raise_ else 0.5),
                        f"Idol_Hand_{sx + 1}", 0.003, M["fur"], 3000))
     objs.append(mk(S.noisy(body, 0.002, 40, 2), "Idol_Robe", 0.008, M["robe_black"], 16000))
-    hc = np.array((0, -0.02, 1.95))
-    head = S.union(E(hc, (0.13, 0.15, 0.15)), C(hc + (0, -0.05, -0.02), hc + (0, -0.31, -0.13), 0.095, 0.05),
-                   C(hc + (0, -0.24, -0.17), hc + (0, -0.22, -0.4), 0.045, 0.008),
-                   *[CH([hc + (sx * 0.12, 0.0, 0.02), hc + (sx * 0.24, 0.02, -0.02), hc + (sx * 0.3, 0.03, -0.07)], [0.035, 0.03, 0.008], k=0.02) for sx in (-1, 1)],
-                   C(hc + (0, 0.0, -0.1), chest + (0, 0.02, 0.1), 0.1, 0.13), k=0.05)
-    head = S.sub(head, *[S.sphere(hc + (sx * 0.07, -0.12, 0.04), 0.03) for sx in (-1, 1)], k=0.01)
-    head = S.noisy(S.noisy(head, 0.006, 70, 2, ridged=True, stretch=(1, 1, 0.3)), 0.002, 150, 1)
-    objs.append(mk(head, "Goat_Head", 0.004, M["fur"], 12000))
+    hc = np.array((0, -0.05, 1.93))                      # a real skull on a wrapped neck, not a sculpted goat
+    neck = S.union(C(chest + (0, 0.02, 0.05), hc + (0, 0.06, -0.06), 0.13, 0.085), S.torus(chest + (0, 0.0, 0.17), 0.15, 0.05), S.torus(chest + (0, 0.0, 0.25), 0.125, 0.04), k=0.03)
+    objs.append(mk(S.noisy(neck, 0.008, 14, 3, stretch=(1, 1, 0.5)), "Idol_Neck", 0.006, M["robe_black"], 5000))
+    sk, th = A.deer_skull_sdf(1.42); T = np.eye(4); T[:3, :3] = S.rotm(0.62, 0, 0); T[:3, 3] = hc
+    objs += [mk(S.xform(sk, T), "Idol_Skull", 0.002, M["bone_old"], 16000), mk(S.xform(th, T), "Idol_Teeth", 0.002, M["tooth"], 1500)]
     eyes = BP.MB()
     for sx in (-1, 1):
-        eyes.sphere(tuple(hc + (sx * 0.07, -0.12, 0.04)), 0.022, segs=(12, 8))
+        eyes.sphere(tuple(np.asarray(S.rotm(0.62, 0, 0)) @ np.array((sx * 0.058, -0.052, 0.012)) * 1.0 + hc), 0.013, segs=(12, 8))
     objs.append(eyes.obj("Idol_Eyes", [M["eye_red"]]))
     horns = []
     for s in (-1, 1):
-        n = S.move(A.ram_horn_sdf(s, 1.9, 1.05, 0.05), dx=hc[0] + s * 0.06, dy=hc[1] + 0.02, dz=hc[2] + 0.06)
+        n = S.move(A.ram_horn_sdf(s, 1.9, 1.05, 0.05), dx=hc[0] + s * 0.02, dy=hc[1] + 0.05, dz=hc[2] + 0.04)
         horns.append(n)
     objs.append(mk(S.union(*horns), "Idol_Horns", 0.006, M["horn_ram"], 9000))
     objs += candles(M, [(0.0, 0.02, 2.1, 0.12, 0.024, 3)], "Idol_Crown")
     parent(objs, root)
     return {"name": "Horned idol", "cat": CAT, "behaviors": ["pulse"],
             "light": {"type": "point", "color": "#ff6a2a", "intensity": 2.5, "offset": [0, 2.35, 0]},
-            "desc": "Enthroned goat-headed effigy with spiralled ram horns and a furred head, one hand raised, a candle burning between its horns."}
+            "desc": "Enthroned robed effigy with a real animal skull for a face, spiralled ram horns, one hand raised, a candle burning between the horns."}
 
 
 @hq("sigil_banner", 1024)

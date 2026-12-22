@@ -147,7 +147,7 @@ for w in t.iter("way"):
     pts = [enu_to_model(*nodes[r.get("ref")]) for r in w.iter("nd") if r.get("ref") in nodes]
     roads.append({"kind": hw, "name": tg.get("name", ""), "pts": [[round(x, 2), round(y, 2)] for x, y in pts]})
 
-out = {"note": "Model-local metres (x along Irving St, y = -toward street, z up), house porch front at y=-2.7.",
+out = {"note": "Model-local metres (x along the street, y = -toward it, z up), house porch front at y=-2.7.",
        "terrain": {"x0": float(xs[0]), "y0": float(ys[0]), "step": STEP, "nx": len(xs), "ny": len(ys), "z": heights},
        "aerial": {"file": "geo/aerial.jpg", "uv_affine": uv_affine},
        "buildings": buildings, "roads": roads,

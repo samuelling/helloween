@@ -1,11 +1,11 @@
 // Real neighbourhood around the house: terrain (USGS 3DEP) draped with MassGIS 2025 aerial imagery,
 // OpenStreetMap footprints extruded into houses with hip roofs textured from the same aerial.
-// Data lives in geo/neighborhood.json in model-local metres (x along Irving St, -y toward the street);
+// Data lives in geo/neighborhood.json in model-local metres (x along the street, -y toward it);
 // three.js coords are (x, z_up, -y).
 import * as THREE from 'three';
 
 export async function addNeighborhood(scene) {
-  const data = await fetch('geo/neighborhood.json').then(r => r.json());
+  const data = await fetch('geo/neighborhood.json?v=20').then(r => r.json());
   const group = new THREE.Group(); group.name = 'Neighborhood';
   const tex = await new THREE.TextureLoader().loadAsync(data.aerial.file);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -28,7 +28,10 @@ export async function addNeighborhood(scene) {
     pos.push(X, T.z[j][i] - 0.02, -Y);
     uv.push(...uvOf(X, Y));
   }
+  const LOT = [-20, 20, -20, 15];                    // this rectangle is modelled in detail in house.glb
   for (let j = 0; j < T.ny - 1; j++) for (let i = 0; i < T.nx - 1; i++) {
+    const X = T.x0 + (i + .5) * T.step, Y = T.y0 + (j + .5) * T.step;
+    if (X > LOT[0] && X < LOT[1] && Y > LOT[2] && Y < LOT[3]) continue;
     const a = j * T.nx + i, b = a + 1, c = a + T.nx, d = c + 1;
     idx.push(a, b, c, b, d, c);
   }
@@ -46,6 +49,7 @@ export async function addNeighborhood(scene) {
   const palette = [0xb9b6ae, 0x9aa3a8, 0xc4b8a2, 0x8f9a8a, 0xa89480, 0xd2cfc6, 0x7f8891, 0xb3a28f].map(c => new THREE.Color(c));
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   for (const b of data.buildings) {
+    if (b.lot) continue;
     const P = b.pts, n = P.length, z0 = b.base - 0.3, z1 = b.base + b.walls, z2 = z1 + b.roof;
     const col = palette[Math.floor(rnd() * palette.length)];
     // walls
@@ -76,10 +80,10 @@ export async function addNeighborhood(scene) {
   wg.setAttribute('color', new THREE.Float32BufferAttribute(wallCol, 3));
   wg.computeVertexNormals();
   const wallMat = new THREE.MeshStandardMaterial({ map: winTex.map, emissiveMap: winTex.glow, emissive: 0xffb36b,
-    emissiveIntensity: 0.7, vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
+    emissiveIntensity: 0.35, vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
   const walls = new THREE.Mesh(wg, wallMat);
   walls.name = 'Neighbor_Walls'; walls.castShadow = walls.receiveShadow = true;
-  walls.userData.nightGlow = 0.7;
+  walls.userData.nightGlow = 0.35;
   const rg = new THREE.BufferGeometry();
   rg.setAttribute('position', new THREE.Float32BufferAttribute(roofPos, 3));
   rg.setAttribute('uv', new THREE.Float32BufferAttribute(roofUv, 2));
@@ -89,14 +93,14 @@ export async function addNeighborhood(scene) {
   group.add(walls, roofs);
 
   // ---------------------------------------------------------------- street lamps along the sidewalk
-  for (const X of [-16, 19]) {
-    const Y = -9.7, h = heightAtModel(X, Y);
+  for (const X of [-19, 19]) {
+    const Y = -10.4, h = heightAtModel(X, Y);
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 6.5, 8), new THREE.MeshStandardMaterial({ color: 0x111111 }));
     pole.position.set(X, h + 3.25, -Y); group.add(pole);
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8),
-      new THREE.MeshStandardMaterial({ color: 0x222222, emissive: 0xffa95a, emissiveIntensity: 3 }));
-    bulb.position.set(X, h + 6.5, -Y); bulb.userData.nightGlow = 3; group.add(bulb);
-    const l = new THREE.PointLight(0xffa95a, 40, 30, 2); l.position.set(X, h + 6.3, -Y); group.add(l);
+      new THREE.MeshStandardMaterial({ color: 0x222222, emissive: 0xffa95a, emissiveIntensity: 9 }));
+    bulb.position.set(X, h + 6.5, -Y); bulb.userData.nightGlow = 9; group.add(bulb);
+    const l = new THREE.PointLight(0xffa95a, 55, 30, 2); l.position.set(X, h + 6.3, -Y); group.add(l);
   }
 
   scene.add(group);

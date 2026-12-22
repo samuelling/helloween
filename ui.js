@@ -2,8 +2,8 @@
 // selected, and a workshop with every control. All drawing of controls happens here; app.js, decorator.js and
 // stage.js do the work and call refresh() when something changes.
 import * as THREE from 'three';
-import { LIGHTS, EFFECTS } from './decorator.js?v=26';
-import { MOODS, PARTS } from './sound.js?v=25';
+import { LIGHTS, EFFECTS } from './decorator.js?v=28';
+import { MOODS, PARTS } from './sound.js?v=28';
 import { LOOKS, GROUPS, FX } from './stage.js?v=23';
 import { TIMES, SUNRISE, SUNSET, clock } from './sun.js?v=23';
 
@@ -81,8 +81,8 @@ export function initUI(ctx) {
     look: () => `<section style="width:372px"><h3>Time of day, <span id="clock">${clock(set.hour)}</span></h3>${dayRule()}
         <div class="btns">${TIMES.map(([n, h]) => btn('time', n, { v: h, on: Math.abs(set.hour - h) < .06 && !set.rolling, press: 1 })).join('')}${btn('roll', set.rolling ? 'Stop the clock' : 'Run a whole day', { on: set.rolling })}</div></section>
       <section style="width:250px"><h3>The house</h3><div class="btns">${houseButtons()}</div><p class="fine" style="margin:7px 0 4px">${deco.isClean() ? 'Nothing out for Halloween. Pieces you placed yourself stay put.' : 'Everything we had out this year.'}</p>
-        ${check('view:photo', 'Real photo', set.photo, !ctx.hasPhoto(ctx.current))}</section>
-      <section><h3>Stand here</h3><div class="row top">${cameras.map(c => `<button class="print" data-act="view" data-v="${c.name}" aria-pressed="${ctx.current === c}"><img src="prints/${c.name}.webp?v=26" alt="" loading="lazy">${esc(VIEWS[c.name] || c.name.replace(/_/g, ' '))}</button>`).join('')}</div></section>`,
+        ${check('view:photo', 'Real photo', set.photo, !ctx.hasPhoto(ctx.current))}${range('view:creep', 'Fog creeps in', set.creep, 0, 1, .01)}</section>
+      <section><h3>Stand here</h3><div class="row top">${cameras.map(c => `<button class="print" data-act="view" data-v="${c.name}" aria-pressed="${ctx.current === c}"><img src="prints/${c.name}.webp?v=28" alt="" loading="lazy">${esc(VIEWS[c.name] || c.name.replace(/_/g, ' '))}</button>`).join('')}</div></section>`,
     dress: () => `<section style="width:190px"><h3>Start from</h3><div class="btns">${houseButtons()}</div></section>` + CATS.map(c => `<section data-cat="${c}"><h3>${c}</h3><div class="row">${Object.keys(catalog).filter(k => catalog[k].cat === c).map(k => cut(k)).join('')}</div></section>`).join('') +
       `<section style="width:400px"><h3>Our display, piece by piece</h3><p class="fine" style="margin-bottom:8px">Click to put a part away or bring it back.</p><div class="btns">${deco.ORIGINALS.map(g => btn('original', g, { v: g, on: deco.isShown(g), press: 1 })).join('')}</div></section>`,
     pose: () => {
@@ -162,7 +162,7 @@ export function initUI(ctx) {
     shopEl.hidden = !shop; if (!shop) return;
     const l = stage.look, items = deco.items(), s = deco.selectedInfo;
     paint(shopEl, `<header><h2>Workshop</h2>${btn('shop', 'Close')}</header><p class="fine">Every control in one place.</p>
-      <section><h3>Picture</h3>${range('view:hour', 'Time of day', set.hour, 0, 23.95, .05)}${range('view:power', 'Lamp power', set.power, 0, 3, .01)}${range('view:bloom', 'Glow', set.bloom, 0, 2, .01)}${range('view:exposure', 'Exposure', set.exposure, .4, 6, .01)}${range('q:haze', 'Haze', l.haze, 0, 1, .01)}<div class="btns" style="margin-top:6px">${btn('viewreset', 'Reset the picture')}</div></section>
+      <section><h3>Picture</h3>${range('view:hour', 'Time of day', set.hour, 0, 23.95, .05)}${range('view:power', 'Lamp power', set.power, 0, 3, .01)}${range('view:bloom', 'Glow', set.bloom, 0, 2, .01)}${range('view:exposure', 'Exposure', set.exposure, .4, 6, .01)}${range('q:haze', 'Haze', l.haze, 0, 1, .01)}${range('view:creep', 'Fog creeps in', set.creep, 0, 1, .01)}<div class="btns" style="margin-top:6px">${btn('viewreset', 'Reset the picture')}</div></section>
       <section><h3>Sound</h3><div class="btns" style="margin-bottom:6px">${btn('sound', sound.on ? 'Turn the sound off' : 'Turn the sound on', { on: sound.on })}</div>${range('s:vol', 'Volume', sound.vol, 0, 1, .01)}${['growl', 'depth', 'unrest', 'echo'].map(k => range('s:' + k, k[0].toUpperCase() + k.slice(1), sound.state[k], 0, 1, .01)).join('')}${Object.entries(PARTS).map(([k, n]) => range('s:' + k, n, sound.state.mix[k], 0, 1, .01)).join('')}${check('s:follow', 'React to lights', sound.state.follow)}</section>
       <section><h3>Fixtures</h3><p class="fine">The second colour is used by chase, alternate and breathe.</p>${Object.entries(GROUPS).map(([g, i]) => `<div class="fix"><b title="${esc(i.hint)}">${i.name}</b><input type="color" data-set="g:${g}:c" value="${l[g].c}" aria-label="${i.name} colour"><input type="color" data-set="g:${g}:c2" value="${l[g].c2}" aria-label="${i.name} second colour"><select data-set="g:${g}:fx" aria-label="${i.name} movement">${Object.entries(FX).map(([k, n]) => `<option value="${k}" ${l[g].fx === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
         <div class="ends">Level<input type="range" data-set="g:${g}:l" min="0" max="3" step=".02" value="${l[g].l}" aria-label="${i.name} level">Speed<input type="range" data-set="g:${g}:s" min=".2" max="3" step=".05" value="${l[g].s}" aria-label="${i.name} speed"></div></div>`).join('')}
@@ -204,7 +204,7 @@ export function initUI(ctx) {
     gel: v => stage.pickLook(v), black: () => stage.setBlack(!stage.black), thunder: () => stage.setThunder(!stage.thunder),
     play: () => (stage.playing >= 0 ? stage.show.stop() : stage.show.play()), sample: () => stage.show.sample(), addcue: () => { stage.show.add(); setTimeout(() => { work.scrollLeft = 1e5; }, 30); }, clearcues: () => { stage.show.clear(); say('Cues removed.'); },
     cue: v => stage.show.jump(+v), cueup: v => stage.show.move(+v, -1), cuedown: v => stage.show.move(+v, 1), cuedel: v => stage.show.remove(+v),
-    viewreset: () => { Object.assign(set, { hour: 20.5, rolling: false, power: 1, bloom: .28, exposure: 2.2 }); relight(); refresh(); },
+    viewreset: () => { Object.assign(set, { hour: 20.5, rolling: false, power: 1, bloom: .28, exposure: 2.2, creep: 0 }); relight(); refresh(); },
     link: async () => { const url = await deco.shareUrl(); try { await navigator.clipboard.writeText(url); say('Link copied.'); } catch (e) { link = url; refresh(); await 0; setTimeout(() => $('linkOut')?.select()); say("This browser won't let us copy. The link is in the box, ready for you to copy."); } },
     snap: async () => { const blob = await ctx.snapshot(), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'helloween-yard.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); say('Picture saved.'); },
     export: () => { deco.exportFile(); say('Yard file saved.'); }, import: () => file.click(), clear: () => deco.clear(),
@@ -266,8 +266,12 @@ export function initUI(ctx) {
   // ------------------------------------------------------------------ walking
   $('walkBtn').onclick = () => walk.enter(); $('walkStop').onclick = $('walkOff').onclick = () => walk.exit();
   $('walkOn').onclick = () => { $('paused').hidden = true; walk.lock(); };
-  $('walkHelp').textContent = touch ? 'Left thumb walks, right thumb looks.' : 'W A S D to walk, mouse to look, Shift to run, Space to jump, F for a flashlight, 1 to 9 for lighting looks, M for sound, Esc to pause';
+  $('walkHelp').textContent = touch ? 'Left thumb walks, right thumb looks.' : 'W A S D to walk, mouse to look, Shift to run, F for a flashlight, M for sound. Q to decorate the yard';
   function walking(on) { $('paused').hidden = true; body.classList.toggle('walking', on); deco.setDecorating(!on && (EDITS.includes(step) || shop)); }
+
+  /** you walked into the fog and it gave you back */
+  const LINES = ["You don't remember turning around.", "That's our house again.", 'The street only goes one way.', 'You were walking away from it.', 'Something in there is patient.', "It's the same leaves on the ground."];
+  function turned(n) { setTimeout(() => walk.on && say(LINES[(n - 1) % LINES.length]), 2300); }
 
   function say(t) { const s = $('say'); s.textContent = t; s.classList.add('up'); clearTimeout(sayTimer); sayTimer = setTimeout(() => s.classList.remove('up'), Math.max(2600, t.length * 65)); }
 
@@ -296,10 +300,10 @@ export function initUI(ctx) {
 
   /** loaded: browsers only allow sound after a click, so the way in is also the choice */
   function ready() {
-    const L = $('loading'), go = loud => { if (loud) sound.setOn(true); L.remove(); if (location.hash === '#walk') walk.enter(); };
+    const L = $('loading'), go = loud => { if (loud) sound.setOn(true); L.remove(); if (location.hash !== '#decorate') walk.enter(); };       // you arrive on foot; #decorate goes straight to the bench
     L.classList.add('ready'); $('loadingText').textContent = 'Something in the yard is humming.'; $('gate').hidden = false;
     $('enterLoud').onclick = () => go(true); $('enterQuiet').onclick = () => go(false); $('enterLoud').focus({ preventScroll: true });
   }
   drawTabs(); refresh();
-  return { refresh, ready, update, say, walking, open, openShop, paused: () => { $('paused').hidden = false; }, get step() { return step; } };
+  return { refresh, ready, update, say, walking, turned, open, openShop, paused: () => { $('paused').hidden = false; }, get step() { return step; } };
 }

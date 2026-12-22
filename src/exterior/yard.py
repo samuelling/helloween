@@ -1,9 +1,9 @@
-"""Lot, street, neighbour, tree, wires, bins and several thousand real leaves."""
+"""Our lot: ground, sidewalk, half the street, bins, floodlights and several thousand real leaves. Also the height of the whole block."""
 from geo import *
 import json, house as HS
-D = json.load(open("/home/claude/helloween/geo/neighborhood.json")); TR = D["terrain"]; Z = A(TR["z"]); LB = json.load(open("/home/claude/scan/web/leafboxes.json"))
-X0, X1, Y0, Y1 = -20.0, 20.0, -20.0, 15.0
-def h(x, y):
+TR = json.load(open("/home/claude/halloween/h2/terrain.json")); Z = A(TR["z"]); LB = json.load(open("/home/claude/scan/web/leafboxes.json"))
+X0, X1, Y0, Y1 = -13.4, 12.9, -14.6, 15.0                       # our lot; street.py carries on from its edges
+def h_raw(x, y):
     fx = min(max((x - TR["x0"]) / TR["step"], 0), TR["nx"] - 1.001); fy = min(max((y - TR["y0"]) / TR["step"], 0), TR["ny"] - 1.001); i, j = int(fx), int(fy); a, b = fx - i, fy - j
     return (1 - a) * (1 - b) * Z[j, i] + a * (1 - b) * Z[j, i + 1] + (1 - a) * b * Z[j + 1, i] + a * b * Z[j + 1, i + 1]
 ss = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(min(max((x - a) / (b - a), 0), 1))
@@ -11,19 +11,58 @@ R2 = np.random.default_rng(117)
 _g = R2.normal(size=(64, 64))
 def nz(x, y, f):
     x, y = (x * f) % 64, (y * f) % 64; i, j = int(x), int(y); a, b = x - i, y - j; a, b = a * a * (3 - 2 * a), b * b * (3 - 2 * b); g = lambda p, q: _g[q % 64, p % 64]; return (1 - a) * (1 - b) * g(i, j) + a * (1 - b) * g(i + 1, j) + (1 - a) * b * g(i, j + 1) + a * b * g(i + 1, j + 1)
-CURB_Y, WALK0, WALK1, BED_Y = -10.82, -8.4, -9.85, -8.22
-def edge(x, y): return min(1, max(0, min(x - X0, X1 - x, y - Y0, Y1 - y) / 1.2))
+CURB_Y, WALK0, WALK1, BED_Y, FAR_Y = -10.82, -8.4, -9.85, -8.22, -18.4
+_xs = np.arange(-95, 95.5, .5); _k = np.exp(-.5 * (np.arange(-40, 41) * .5 / 8) ** 2); _k /= _k.sum(); _sm = np.convolve(np.pad(A([h_raw(x, -9.0) for x in _xs]), 40, "edge"), _k, "valid")
+def own(x): return 1 - ss(abs(x), 8.5, 14.5)                      # 1 on our lot, fading into the smoothed slope of the street
+def grade(x): return float(np.interp(x, _xs, _sm))
+def h(x, y):
+    w = own(x); return (w * h_raw(x, y) if w else 0) + (1 - w) * (grade(x) + .012 * (y - CURB_Y))
+# side streets, traced from the map: centre line (x, y), half width, and whether it also runs up behind our side
+ROADS = [([(-35.05, 102.6), (-37.45, 72.5), (-39.71, 42.9), (-45.12, -7.9), (-45.54, -12.8), (-46.01, -18.2), (-53.69, -106.3)], 4.1, True), ([(29.28, -13.2), (30.17, -19.5), (42.7, -105.5)], 3.2, False), ([(57.7, -13.2), (58.84, -18.9), (72.81, -95.3)], 3.2, False)]
+_RD = [(A([p[1] for p in P])[::-1], A([p[0] for p in P])[::-1], hw, up) for P, hw, up in ROADS]
+def road_x(k, y): return float(np.interp(y, _RD[k][0], _RD[k][1]))
+def road_w(k, y):
+    """Half width at y, opening out where it meets our street."""
+    e = max(0.0, (y - CURB_Y) if y > -14.6 else (FAR_Y - y)); t = max(0.0, 1 - e / 3.4); return _RD[k][2] + 3.4 * (1 - math.sqrt(max(0, 1 - t * t)))
+def kerb(x, y):
+    """Metres outside the nearest side street (negative on it). Our own street doesn't count."""
+    if FAR_Y + .05 < y < CURB_Y - .05: return 99.0
+    return min([abs(x - road_x(k, y)) * .985 - road_w(k, y) for k in range(len(_RD)) if (_RD[k][3] or y < -14.6)] + [99.0])
+def edge(x, y): return 1
 def ground(x, y):
-    """Height of whatever you would stand on at (x, y)."""
-    b = h(x, y); e = edge(x, y)
+    """Height of whatever you would stand on at (x, y), anywhere on the block."""
     if y < CURB_Y - .14:
-        s = ss(-y, 11.2, 14.5); z = (h(x, CURB_Y) - .15) * (1 - s) + (h(x, y) + .02) * s - .035 * (1 - ss(-y, 10.9, 12.2)); return z * e + b * (1 - e)
+        c = h(x, CURB_Y)
+        if y > FAR_Y + .14: t = (y - (CURB_Y + FAR_Y) / 2) / 3.65; return c - .15 + .085 * (1 - t * t) + .006 * nz(x, y, .5)
+        return c + min(.35, .02 * (FAR_Y - y)) + (.012 * nz(x, y, .9) if y < -21.1 else 0) - .15 * (1 - ss(kerb(x, y), .02, .5))
+    e = 1; b = h(x, y) - (.15 * (1 - ss(kerb(x, y), .02, .5)) if x < -30 else 0)
     if in_bed(x, y): m = min(1, min(x + 6.75, -.42 - x, y + 8.1, -2.75 - y) / .7); return b + .045 + .07 * m + .018 * nz(x, y, 1.6) * e
-    if y > BED_Y or WALK1 > y: return b + (.012 * nz(x, y, .9) + .006 * nz(x, y, 3)) * e
+    if y > BED_Y or WALK1 > y: return b + .012 * nz(x, y, .9) + .006 * nz(x, y, 3)
     return b
 def in_bed(x, y): return -6.8 < x < -.36 and BED_Y + .1 < y < -2.72
 PATH = (-.1, 2.9)
 
+
+def leaf(P, m, p, n, s, dry, curl=None, roll=None):
+    b = None
+    while b is None: b = LB[R2.integers(16, 32) if dry else R2.integers(0, 16)]
+    n = A(n, float); n /= np.linalg.norm(n); a = R2.uniform(0, 6.283); t = np.cross(n, (math.cos(a), math.sin(a), .13)); t /= np.linalg.norm(t); bt = np.cross(n, t); w = (b[2] - b[0]) * 2; hh = (b[3] - b[1]); k = s / max(w, hh); w, hh = w * k / 2, hh * k / 2; c = R2.uniform(.1, .5) if curl is None else curl
+    q = lambda u, v, l: p + t * u * w + bt * v * hh + n * l * w; um = (b[0] + b[2]) / 2
+    o = len(P.V); P.V += [tuple(q(*z)) for z in ((-1, -1, c), (0, -1, 0), (1, -1, c), (-1, 1, c * 1.2), (0, 1, .1), (1, 1, c * .8))]; k = P.mi(m)
+    for f, uv in (((o, o + 1, o + 4, o + 3), ((b[0], b[1]), (um, b[1]), (um, b[3]), (b[0], b[3]))), ((o + 1, o + 2, o + 5, o + 4), ((um, b[1]), (b[2], b[1]), (b[2], b[3]), (um, b[3])))): P.F.append(f); P.U += list(uv); P.M.append(k)
+def bin_(BN, x, y, w, d, H, m, ya):
+    g = ground(x, y); Rz = rot("z", ya); P = lambda a, b, c: A((x, y, g)) + Rz @ A((a, b, c)); sec = lambda z, e=0: (w / 2 * (.82 + .18 * z / H) + e, d / 2 * (.78 + .22 * z / H) + e)
+    def ring(z, e=0, r=.05):
+        a, b = sec(z, e); out = []
+        for cx, cy, t0 in ((a - r, b - r, 0), (-a + r, b - r, 90), (-a + r, -b + r, 180), (a - r, -b + r, 270)): out += [(cx + r * math.cos(math.radians(t0 + t)), cy + r * math.sin(math.radians(t0 + t))) for t in (0, 30, 60, 90)]
+        return out + out[:1]
+    lv = [(.05, 0), (H * .3, 0), (H * .74, 0), (H * .78, .004), (H * .8, .012), (H * .84, .012), (H * .86, .004), (H * .955, .004), (H * .96, .026), (H, .026)]; RG = [ring(z, e) for z, e in lv]
+    BN.grid(m, lambda i, j: (lambda k, q: P(*RG[k][q], lv[k][0]))(round(j * (len(lv) - 1)), round(i * 16)), 16, len(lv) - 1, lambda i, j: (i * 2, j)); BN.face(m, [P(a, b, .05) for a, b in RG[0][:-1]][::-1], [(a, b) for a, b in RG[0][:-1]])
+    T = ring(H, .035); prof = [(1.0, 0), (1.0, .03), (.96, .055), (.6, .075), (.001, .08)]; BN.grid(m, lambda i, j: (lambda k, q: P(T[q][0] * prof[k][0], T[q][1] * prof[k][0] , H + .004 + prof[k][1] + .02 * (T[q][1] * prof[k][0] / d)))(round(j * 4), round(i * 16)), 16, 4, lambda i, j: (i * 2, j))
+    for s in (-1, 1):
+        BN.lathe(m, P(s * w * .43, d * .36, .115), [(.03, -.03), (.115, -.03), (.12, -.02), (.12, .02), (.115, .03), (.03, .03)], 20, Rz @ rot("y", math.pi / 2)); BN.box(m, P(s * w * .33, d / 2 + .05, H - .02), (.035, .12, .06), Rz, None, .006)
+        BN.box(m, P(s * w * .22, -d / 2 * (.78 + .22 * .55) - .004, H * .5), (.025, .02, H * .42), Rz, None, .005)
+    BN.tube(m, [P(-w * .34, d / 2 + .1, H - .01), P(w * .34, d / 2 + .1, H - .01)], .016, 10); BN.box(m, P(0, -d / 2 * .98, H * .6), (w * .42, .012, .1), Rz, None, .004)
 
 def build(display=()):
     G, S, LV, GR = Part("Ground"), Part("Street"), Part("Leaves"), Part("Grass")
@@ -32,12 +71,12 @@ def build(display=()):
         P.grid(m, lambda i, j: (lambda x, y: (x, y, f(x, y) + dz))(x0 + (x1 - x0) * i, y0 + (y1 - y0) * j), nx, ny, lambda i, j: (x0 + (x1 - x0) * i, y0 + (y1 - y0) * j))
     eps = 1e-4
     # street with crown, far curb and far verge
-    patch(S, "asphalt", X0, X1, Y0 + 1.6, CURB_Y - .15, .4); patch(S, "lawn", X0, X1, Y0, Y0 + 1.6, .8)
+    patch(S, "asphalt", X0, X1, Y0, CURB_Y - .15, .4)
     # granite curb in lengths, tops not quite level
     x = X0
     while x < X1:
         l = rnd.uniform(1.4, 2.4); q = min(X1, x + l); 
-        if not (-11.2 < (x + q) / 2 < -7.4): S.box("granite", ((x + q) / 2, CURB_Y - .07 + rnd.uniform(-.012, .012), h((x + q) / 2, CURB_Y) - .15 + rnd.uniform(-.012, .008)), (q - x - .012, .14, .34), rot("y", -(h(q, CURB_Y) - h(x, CURB_Y)) / (q - x)) @ rot("x", rnd.uniform(-.03, .03)), .4, .014)
+        if not (-11.2 < (x + q) / 2 < -7.4 or 7.6 < (x + q) / 2 < 10.5): S.box("granite", ((x + q) / 2, CURB_Y - .07 + rnd.uniform(-.012, .012), h((x + q) / 2, CURB_Y) - .15 + rnd.uniform(-.012, .008)), (q - x - .012, .14, .34), rot("y", -(h(q, CURB_Y) - h(x, CURB_Y)) / (q - x)) @ rot("x", rnd.uniform(-.03, .03)), .4, .014)
         x = q
     # verge, sidewalk slabs with joints, yard
     patch(G, "litter", X0, -11.2, CURB_Y, WALK1, .35); patch(G, "litter", -7.4, X1, CURB_Y, WALK1, .35); patch(G, "drive", -11.2, -7.4, CURB_Y - .15, WALK1, .3, fn=lambda x, y: h(x, y) - .14 * ss(-y, 9.9, 10.95))
@@ -48,11 +87,12 @@ def build(display=()):
         x = q
     patch(G, "mulch", X0, X1, WALK1 - .2, WALK0 + .3, .5, -.035, lambda x, y: h(x, y))
     # granite edging along the front bed and lawn
-    for a, b in ((-6.85, -.35), (3.2, 12.9)):
+    for a, b in ((-6.85, -.35), (3.2, 7.7)):
         x = a
         while x < b - .1: q = min(b, x + rnd.uniform(.9, 1.6)); G.box("granite", ((x + q) / 2, BED_Y - .06 + rnd.uniform(-.01, .01), h((x + q) / 2, BED_Y) + .03 + rnd.uniform(-.01, .01)), (q - x - .01, .13, .22), None, .4, .012); x = q
-    patch(G, "mulch", -6.82, -.34, BED_Y, -2.68, .22); patch(G, "lawn", PATH[1], 13, BED_Y, -2.68, .3); patch(G, "lawn", X0, -11.2, WALK0, 15, .8); patch(G, "drive", -11.2, -7.4, WALK0, 6.4, .5); patch(G, "drive", -11.2, -7.4, WALK1, WALK0, .5, .014, lambda x, y: h(x, y)); patch(G, "lawn", -7.4, -6.82, WALK0, 15, .29); patch(G, "lawn", -11.2, -7.4, 6.4, 15, .8)
-    patch(G, "lawn", -6.82, 13, -2.68, 15, .9); patch(G, "lawn", 13, X1, WALK0, 15, .9); patch(G, "lawn", -.34, PATH[0], WALK0, -2.68, .24); patch(G, "lawn", PATH[1], 13, WALK0, BED_Y, .18); patch(G, "lawn", -6.82, PATH[0], WALK0, BED_Y, .18)
+    patch(G, "mulch", -6.82, -.34, BED_Y, -2.68, .22); patch(G, "lawn", PATH[1], X1, BED_Y, -2.68, .3); patch(G, "lawn", X0, -11.2, WALK0, 15, .8); patch(G, "drive", -11.2, -7.4, WALK0, 6.4, .5); patch(G, "drive", -11.2, -7.4, WALK1, WALK0, .5, .014, lambda x, y: h(x, y)); patch(G, "lawn", -7.4, -6.82, WALK0, 15, .29); patch(G, "lawn", -11.2, -7.4, 6.4, 15, .8)
+    patch(G, "lawn", -6.82, X1, -2.68, 15, .9); patch(G, "lawn", -.34, PATH[0], WALK0, -2.68, .24); patch(G, "lawn", PATH[1], X1, WALK0, BED_Y, .18); patch(G, "lawn", -6.82, PATH[0], WALK0, BED_Y, .18)
+    patch(G, "drive", 7.95, 10.15, WALK0, 13.5, .5, .035); patch(G, "drive", 7.95, 10.15, WALK1, WALK0, .5, .016, lambda x, y: h(x, y)); patch(G, "drive", 7.95, 10.15, CURB_Y - .15, WALK1, .3, .02, fn=lambda x, y: h(x, y) - .14 * ss(-y, 9.9, 10.95))
     # front path: old concrete squares
     y = -8.4
     for k in range(5):
@@ -60,13 +100,6 @@ def build(display=()):
         for (a, b) in ((PATH[0], 1.4), (1.4, PATH[1])): t = rnd.uniform(-.01, .01); G.box("walk", ((a + b) / 2, (y + q) / 2, -.03 + rnd.uniform(-.004, .01)), (b - a - .014, q - y - .014, .1), rot("x", t) @ rot("y", rnd.uniform(-.006, .006)), .3, .01, "z-")
         y = q
     # ------------------------------------------------ leaves: folded cards cut from scanned leaves
-    def leaf(P, m, p, n, s, dry, curl=None, roll=None):
-        b = None
-        while b is None: b = LB[R2.integers(16, 32) if dry else R2.integers(0, 16)]
-        n = A(n, float); n /= np.linalg.norm(n); a = R2.uniform(0, 6.283); t = np.cross(n, (math.cos(a), math.sin(a), .13)); t /= np.linalg.norm(t); bt = np.cross(n, t); w = (b[2] - b[0]) * 2; hh = (b[3] - b[1]); k = s / max(w, hh); w, hh = w * k / 2, hh * k / 2; c = R2.uniform(.1, .5) if curl is None else curl
-        q = lambda u, v, l: p + t * u * w + bt * v * hh + n * l * w; um = (b[0] + b[2]) / 2
-        o = len(P.V); P.V += [tuple(q(*z)) for z in ((-1, -1, c), (0, -1, 0), (1, -1, c), (-1, 1, c * 1.2), (0, 1, .1), (1, 1, c * .8))]; k = P.mi(m)
-        for f, uv in (((o, o + 1, o + 4, o + 3), ((b[0], b[1]), (um, b[1]), (um, b[3]), (b[0], b[3]))), ((o + 1, o + 2, o + 5, o + 4), ((um, b[1]), (b[2], b[1]), (b[2], b[3]), (um, b[3])))): P.F.append(f); P.U += list(uv); P.M.append(k)
     n = 0
     while n < 5200:
         z = R2.random()
@@ -89,47 +122,15 @@ def build(display=()):
     # ------------------------------------------------ grass tufts on the front lawn
     for k in range(1500):
         z = R2.random()
-        if z < .72: x, y = R2.uniform(3.05, 12.8), R2.uniform(-8.05, -2.85)
+        if z < .72: x, y = R2.uniform(3.05, 12.8), R2.uniform(-8.05, -2.85); x += 2.6 if 7.7 < x < 10.3 else 0
         elif z < .85: x, y = R2.uniform(-7.35, -6.9), R2.uniform(-8.2, 4)
-        else: x, y = R2.uniform(-19, -11.4), R2.uniform(-8.2, 2)
+        else: x, y = R2.uniform(-13.3, -11.4), R2.uniform(-8.2, 2)
         a = R2.uniform(0, 3.14); W, H = R2.uniform(.16, .3), R2.uniform(.05, .105); c, s = math.cos(a) * W, math.sin(a) * W; g = ground(x, y) - .008; l = R2.normal(0, .02, 2)
         GR.face("grass", [(x - c, y - s, g), (x + c, y + s, g), (x + c + l[0], y + s + l[1], g + H), (x - c + l[0], y - s + l[1], g + H)], [(0, .0), (1, .0), (1, .98), (0, .98)])
     parts = [G, S, LV, GR]
-    # ------------------------------------------------ poles and sagging wires
-    U = Part("Utility"); py = -10.45
-    for x in (-17.5, 15.5): g = h(x, py); U.tube("pole", [(x, py, g - .3), (x, py, g + 5), (x + .05, py, g + 9.6)], .15, 14, [.16, .14, .11]); U.box("pole", (x + .05, py, g + 9.1), (.1, 2.1, .1), None, .5); [U.lathe("iron", (x + .05, py + o, g + 9.15), [(.02, 0), (.045, .03), (.045, .07), (.03, .1), (.04, .13), (.001, .15)], 12) for o in (-.95, -.5, .5, .95)]; U.lathe("steel", (x + .05, py + .28, g + 7.6), [(.001, 0), (.2, .0), (.2, .8), (.001, .84)], 20) if x > 0 else 0
-    for o, z, sg, r in ((-.95, 9.3, .5, .008), (-.5, 9.3, .55, .008), (.5, 9.3, .5, .008), (.95, 9.3, .6, .008), (0, 7.4, .5, .02), (0, 6.9, .65, .028), (0, 6.5, .55, .016)):
-        for xa, xb in ((-52.5, -17.5), (-17.5, 15.5), (15.5, 48.5)): za, zb = h(-17.5 if xa < -18 else xa, py) + z, h(min(xb, 15.5), py) + z; U.tube("wire", [(xa + (xb - xa) * t, py + o, za + (zb - za) * t - 4 * sg * t * (1 - t)) for t in np.linspace(0, 1, 15)], r, 5)
-    U.tube("wire", [(lambda t: (-17.5 + 11 * t, py + 10.4 * t, h(-17.5, py) + 7.2 + (6.9 - 7.2) * t - 1.2 * t * (1 - t)))(t) for t in np.linspace(0, 1, 12)], .012, 5); parts.append(U)
     # ------------------------------------------------ wheelie bins at the kerb
     BN = Part("Curb_Bins")
-    def bin_(x, y, w, d, H, m, ya):
-        g = ground(x, y); Rz = rot("z", ya); P = lambda a, b, c: A((x, y, g)) + Rz @ A((a, b, c)); sec = lambda z, e=0: (w / 2 * (.82 + .18 * z / H) + e, d / 2 * (.78 + .22 * z / H) + e)
-        def ring(z, e=0, r=.05):
-            a, b = sec(z, e); out = []
-            for cx, cy, t0 in ((a - r, b - r, 0), (-a + r, b - r, 90), (-a + r, -b + r, 180), (a - r, -b + r, 270)): out += [(cx + r * math.cos(math.radians(t0 + t)), cy + r * math.sin(math.radians(t0 + t))) for t in (0, 30, 60, 90)]
-            return out + out[:1]
-        lv = [(.05, 0), (H * .3, 0), (H * .74, 0), (H * .78, .004), (H * .8, .012), (H * .84, .012), (H * .86, .004), (H * .955, .004), (H * .96, .026), (H, .026)]; RG = [ring(z, e) for z, e in lv]
-        BN.grid(m, lambda i, j: (lambda k, q: P(*RG[k][q], lv[k][0]))(round(j * (len(lv) - 1)), round(i * 16)), 16, len(lv) - 1, lambda i, j: (i * 2, j)); BN.face(m, [P(a, b, .05) for a, b in RG[0][:-1]][::-1], [(a, b) for a, b in RG[0][:-1]])
-        T = ring(H, .035); prof = [(1.0, 0), (1.0, .03), (.96, .055), (.6, .075), (.001, .08)]; BN.grid(m, lambda i, j: (lambda k, q: P(T[q][0] * prof[k][0], T[q][1] * prof[k][0] , H + .004 + prof[k][1] + .02 * (T[q][1] * prof[k][0] / d)))(round(j * 4), round(i * 16)), 16, 4, lambda i, j: (i * 2, j))
-        for s in (-1, 1):
-            BN.lathe(m, P(s * w * .43, d * .36, .115), [(.03, -.03), (.115, -.03), (.12, -.02), (.12, .02), (.115, .03), (.03, .03)], 20, Rz @ rot("y", math.pi / 2)); BN.box(m, P(s * w * .33, d / 2 + .05, H - .02), (.035, .12, .06), Rz, None, .006)
-            BN.box(m, P(s * w * .22, -d / 2 * (.78 + .22 * .55) - .004, H * .5), (.025, .02, H * .42), Rz, None, .005)
-        BN.tube(m, [P(-w * .34, d / 2 + .1, H - .01), P(w * .34, d / 2 + .1, H - .01)], .016, 10); BN.box(m, P(0, -d / 2 * .98, H * .6), (w * .42, .012, .1), Rz, None, .004)
-    bin_(3.15, -10.3, .62, .76, 1.04, "plastic_black", .06); bin_(2.05, -10.3, .44, .5, .78, "plastic_green", -.12); parts.append(BN)
-    # ------------------------------------------------ neighbour on the right (dark clapboard, white trim)
-    NW, NT, NG, NR = Part("Neighbor_R_Walls"), Part("Neighbor_R_Trim"), Part("Neighbor_R_Glass"), Part("Neighbor_R_Rooms"); g0 = -.91; nx0, nx1, ny0, ny1 = 13.1, 21.5, -2.7, 10.4; pt = math.radians(42); mid = (nx0 + nx1) / 2; ev = g0 + 6.5; rg = ev + (mid - nx0) * math.tan(pt)
-    nf = Face((0, ny0, 0), (1, 0, 0), (0, -1, 0)); nl = Face((nx0, 0, 0), (0, -1, 0), (-1, 0, 0))
-    hs = [HS.window(NT, NG, NR, nf, u, z, .85, 1.6, (1, 1), "nb_trim", room=dict(pad=.4, **rm)) for u, z, rm in ((15.2, g0 + 2.3, dict(wall="room_dark", shade=.3)), (19.2, g0 + 2.3, dict(lamp=(0, 1.2), curtain=True)), (15.2, g0 + 5.1, dict(lamp=(.1, 1.2), shade=.5)), (19.2, g0 + 5.1, dict(wall="room_dark")), (mid, g0 + 7.9, dict(wall="room_dark", shade=.4)))]
-    cl = lambda v: (nx0, nx1) if v <= ev else (nx0 + (v - ev) / math.tan(pt), nx1 - (v - ev) / math.tan(pt)); HS.siding(NW, nf, nx0, nx1, g0 + .5, rg - .1, hs, cl, "nb_siding", .125, .9)
-    hs = [HS.window(NT, NG, NR, nl, u, z, .85, 1.6, (1, 1), "nb_trim", room=dict(pad=.4, **rm)) for u, z, rm in ((.6, g0 + 2.3, dict(lamp=(0, 1.3), shade=.35)), (-3.4, g0 + 2.3, dict(wall="room_dark")), (-7.4, g0 + 2.3, dict(wall="room_dark")), (.6, g0 + 5.1, dict(wall="room_dark", shade=.5)), (-3.4, g0 + 5.1, dict(lamp=(0, 1.3), curtain=True)), (-7.4, g0 + 5.1, dict(wall="room_dark")))]
-    HS.siding(NW, nl, -ny1, -ny0, g0 + .5, ev, hs, None, "nb_siding", .125, .9)
-    for x, sx in ((nx0, -1), (nx1, 1)): HS.corner_board(NT, x, ny0, g0 + .5, ev, sx, -1)
-    NW.quad("nb_siding", (nx1, ny0, g0), (nx1, ny1, g0), (nx1, ny1, ev), (nx1, ny0, ev), 2); NW.quad("nb_siding", (nx1, ny1, g0), (nx0, ny1, g0), (nx0, ny1, ev), (nx1, ny1, ev), 2); NW.quad("stone", (nx0, ny1, g0 - .5), (nx0, ny0, g0 - .5), (nx0, ny0, g0 + .52), (nx0, ny1, g0 + .52), 1); NW.quad("stone", (nx0, ny0, g0 - .5), (nx1, ny0, g0 - .5), (nx1, ny0, g0 + .52), (nx0, ny0, g0 + .52), 1); NW.face("nb_siding", [(nx1, ny1, ev), (nx0, ny1, ev), (mid, ny1, rg)], [(0, 0), (8, 0), (4, 4)])
-    NRf = Part("Neighbor_R_Roof"); o = .4; ze = ev - o * math.tan(pt) + .12
-    HS.shingles(NRf, (nx0 - o, ny1 + .3, ze), (nx0 - o, ny0 - .4, ze), (mid, ny0 - .4, rg + .12), (mid, ny1 + .3, rg + .12), 1.2); HS.shingles(NRf, (nx1 + o, ny0 - .4, ze), (nx1 + o, ny1 + .3, ze), (mid, ny1 + .3, rg + .12), (mid, ny0 - .4, rg + .12), 1.2)
-    for s, e in ((-1, nx0 - o), (1, nx1 + o)): up = A((s * math.sin(pt), 0, math.cos(pt))); NT.beam("nb_trim", A((e, ny0 - .36, ze)) - up * .12, A((mid, ny0 - .36, rg + .12)) - up * .12, .04, .22, up, 1, .005); NT.beam("nb_trim", A((e, ny0 - .02, ze)) - up * .2, A((mid, ny0 - .02, rg + .12)) - up * .2, .04, .26, up, 1, .005)
-    NT.box("nb_trim", (nx0 - o + .02, (ny0 + ny1) / 2, ze - .08), (.04, ny1 - ny0 + .6, .2), None, 1); parts += [NW, NT, NG, NR, NRf]
+    bin_(BN, 3.15, -10.3, .62, .76, 1.04, "plastic_black", .06); bin_(BN, 2.05, -10.3, .44, .5, .78, "plastic_green", -.12); parts.append(BN)
     # ------------------------------------------------ the red floodlights themselves
     FL = Part("Red_Fixtures"); sp = [(x, -7.9, (-3.3, -5.3, .4), .055) for x in (-5.7, -4.5, -3.3, -2.1, -.9)] + [(-3.4, -8.02, (-3.2, 0, 4), .085), (2.95, -8.02, (2.6, 0, 4), .085)] + [(x, y, (x, y + .22, 3), .036) for x, y in ((-5.8, -4.85), (-3.95, -3.55), (-1.5, -3.7), (-.75, -6.25), (-3.3, -3.85), (-4.5, -4.0), (-2.1, -4.0))]
     for x, y, t, r in sp:

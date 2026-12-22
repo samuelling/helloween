@@ -6,8 +6,12 @@
 <meta name="theme-color" content="#0e3d37">
 <meta name="description" content="Our Watertown yard on Halloween 2026, rebuilt in 3D. Walk it, dress it, light it, and send it to someone.">
 <title>Helloween: our Halloween 2026 yard in 3D</title>
+<link rel="icon" href="favicon.ico?v=1" sizes="16x16 32x32 48x48">
+<link rel="icon" href="icons/helloween.svg?v=1" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="icons/icon-180.png?v=1">
+<link rel="manifest" href="icons/site.webmanifest">
 <link rel="preload" href="fonts/grenze-gotisch.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=28">
 </head>
 <body>
 <div id="app">
@@ -26,10 +30,9 @@
     </div>
     <section id="tag" aria-label="Selected piece" hidden></section>
     <div id="say" role="status"></div>
-    <div id="attrib"></div>
     <div id="crosshair"></div>
-    <div id="walkBar"><span id="walkHelp"></span><button class="btn main" id="walkStop">Stop walking</button></div>
-    <div id="paused" hidden><p>Paused at the gate.</p><button class="btn main" id="walkOn">Keep walking</button><button class="btn quiet" id="walkOff">Back to the bench</button></div>
+    <div id="walkBar"><span id="walkHelp"></span><button class="btn main" id="walkStop">Decorate the yard</button></div>
+    <div id="paused" hidden><p>Paused at the gate.</p><button class="btn main" id="walkOn">Keep walking</button><button class="btn quiet" id="walkOff">Decorate the yard</button></div>
   </section>
 
   <section id="bench" aria-label="Bench">
@@ -39,14 +42,15 @@
 
   <aside id="shop" aria-label="Workshop" hidden></aside>
 
-  <div id="loading"><div><h1>Helloween</h1><p id="loadingText">Unfolding the yard…</p><div class="rule"><i id="loadingBar"></i></div><div id="gate" class="btns" hidden><button class="btn main" id="enterLoud">Come in with the sound on</button><button class="btn" id="enterQuiet">Come in quietly</button></div></div></div>
+  <div id="loading"><div><h1>Helloween</h1><p id="loadingText">Finding the street…</p><div class="rule"><i id="loadingBar"></i></div><div id="gate" class="btns" hidden><button class="btn main" id="enterLoud">Come in with the sound on</button><button class="btn" id="enterQuiet">Come in quietly</button></div></div></div>
 </div>
 
 <main id="making">
   <h2>How we built it</h2>
   <p>Each render on the left comes from a Blender camera placed to match one of our photos, on the right.
     The house is built board by board from Python: about 160,000 triangles of clapboards, sashes, louvres and floorboards, dressed in photoscanned paint, wood and stone.
-    The bones are real anatomy and a real deer skull, not sculpts. Only the front was photographed, so the sides, back and roof are invented.</p>
+    The bones are real anatomy and a real deer skull, not sculpts. Only the front was photographed; the wing on the back follows the aerial map, and the details back there are invented.</p>
+  <p>The street is laid out from the map too: each neighbour stands where a real house does, faces the same way and is about the same size. What they look like is made up, and so is the fog.</p>
   <div class="prints" id="pairs"></div>
   <div class="prints wide" id="stills"></div>
 
@@ -64,6 +68,7 @@
   <p>Human anatomy: BodyParts3D, © The Database Center for Life Science, licensed under
     <a href="https://creativecommons.org/licenses/by/4.0/">CC Attribution 4.0 International</a> (posed, simplified and re-textured here).
     Deer skull and jaw: Smithsonian Institution, CC0. Surfaces and garden objects: <a href="https://polyhaven.com">Poly Haven</a> and <a href="https://ambientcg.com">ambientCG</a>, CC0.
+    Street plan: building footprints © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, aerial from MassGIS, ground slope from USGS.
     Lettering: Grenze Gotisch by Omnibus-Type and Barlow by Jeremy Tribby, both under the SIL Open Font License.</p>
   <p><a href="#app">Back to the yard</a></p>
 </main>
@@ -75,6 +80,6 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
 } }
 </script>
-<script type="module" src="app.js?v=27"></script>
+<script type="module" src="app.js?v=28"></script>
 </body>
 </html>

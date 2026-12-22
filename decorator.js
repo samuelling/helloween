@@ -483,7 +483,7 @@ export function initDecorator(ctx) {
     return o;
   }
   function serialize(withStage = false) {        // lighting travels with files and links, but isn't part of undo
-    return { v: 1, items: decor.children.map(serializeItem), hidden: [...hiddenGroups], ...(withStage ? { stage: ctx.stage?.serialize(), hour: Math.round(ctx.getHour() * 100) / 100, sound: ctx.sound?.serialize() } : {}) };
+    return { v: 1, items: decor.children.map(serializeItem), hidden: [...hiddenGroups], ...(withStage ? { stage: ctx.stage?.serialize(), hour: Math.round(ctx.getHour() * 100) / 100, fog: Math.round(ctx.getCreep() * 100) / 100, sound: ctx.sound?.serialize() } : {}) };
   }
   let building = false;
   async function load(state) {
@@ -527,7 +527,7 @@ export function initDecorator(ctx) {
   }
   async function importFile(f) {
     let st; try { st = JSON.parse(await f.text()); if (!st || !Array.isArray(st.items)) throw 0; } catch (e) { say("That isn't a Helloween yard file. Look for one named helloween-layout.json."); return; }
-    await load(st); ctx.stage?.load(st.stage); ctx.sound?.load(st.sound); if (+st.hour >= 0) ctx.setHour(+st.hour % 24); commit(); say('Yard opened.');
+    await load(st); ctx.stage?.load(st.stage); ctx.sound?.load(st.sound); if (+st.hour >= 0) ctx.setHour(+st.hour % 24); ctx.setCreep(+st.fog || 0); commit(); say('Yard opened.');
   }
   const shareUrl = async () => location.origin + location.pathname + '#d=' + await toB64(JSON.stringify(serialize(true)));
 
@@ -623,7 +623,7 @@ export function initDecorator(ctx) {
     const m = location.hash.match(/#d=([\w-]+)/);
     if (m) { try { state = JSON.parse(await fromB64(m[1])); } catch (e) { console.warn('bad share link', e); } }
     if (!state) { try { state = JSON.parse(localStorage.getItem('helloween-layout') || 'null'); } catch (e) {} }
-    if (state) { await load(state); if (state.stage) ctx.stage?.load(state.stage); if (state.sound) ctx.sound?.load(state.sound); if (+state.hour >= 0) ctx.setHour(+state.hour % 24); }
+    if (state) { await load(state); if (state.stage) ctx.stage?.load(state.stage); if (state.sound) ctx.sound?.load(state.sound); if (+state.hour >= 0) ctx.setHour(+state.hour % 24); ctx.setCreep(+state.fog || 0); }
     commit();
   })();
 

@@ -8,6 +8,7 @@ COLS = [-6.4, -1.4, 1.5, 4.1, 7.2]; SX0, SX1 = -.3, 4.1
 RISE, TREAD, NT = .22, .30, 4
 LAP = .112
 BASE = .92
+EX0, EX1, HE = -3.0, 5.6, 14.4                 # the wing on the back: the aerial shows it, no photo does
 ridge = lambda: G0 + (HD / 2) * math.tan(PITCH)
 
 
@@ -126,7 +127,7 @@ def shingles(P, a, b, c, d, seg=.6, wob=.006):
 def build():
     out = {}
     W, T, G, R, RF, SH = (Part(n) for n in ("House_Walls", "House_Trim", "House_Glass", "Room_Placeholder", "Roof", "Shutters"))
-    front = Face((0, 0, 0), (1, 0, 0), (0, -1, 0)); back = Face((0, HD, 0), (-1, 0, 0), (0, 1, 0)); left = Face((HX0, 0, 0), (0, -1, 0), (-1, 0, 0)); right = Face((HX1, 0, 0), (0, 1, 0), (1, 0, 0))
+    front = Face((0, 0, 0), (1, 0, 0), (0, -1, 0)); back = Face((0, HD, 0), (-1, 0, 0), (0, 1, 0)); wing = Face((0, HE, 0), (-1, 0, 0), (0, 1, 0)); wl = Face((EX0, 0, 0), (0, -1, 0), (-1, 0, 0)); wr = Face((EX1, 0, 0), (0, 1, 0), (1, 0, 0)); left = Face((HX0, 0, 0), (0, -1, 0), (-1, 0, 0)); right = Face((HX1, 0, 0), (0, 1, 0), (1, 0, 0))
     GABLE = lambda f0, f1: (lambda v: (f0, f1) if v <= G0 else (f0 + (v - G0) / math.tan(PITCH), f1 - (v - G0) / math.tan(PITCH)))
 
     # ---- front, second floor (2-over-1 sashes, dark casings, red shutters: IMG_9899)
@@ -200,37 +201,42 @@ def build():
             T.sweep("trim", [(0, 0), (.02, 0), (.05, .035), (.07, .07), (.07, .09), (0, .09)], p + f.n * .286 - up * .055, q + f.n * .286 - up * .055, f.n, up, .5)
             T.quad("trim", *( (p - up * .035, q - up * .035, q + f.n * .28 - up * .035, p + f.n * .28 - up * .035)[::1 if s0 > s1 else -1]), .5)
     # ---- back: door on a small landing, five windows
-    hb = []
+    hb, hm = [], []
     for u, z, w, h, rm in ((-4.4, 2.5, .85, 1.6, dict(wall="room_dark", shade=.4)), (-1.4, 2.65, 1.3, 1.15, dict(lamp=(0, 1.0), shade=.2)), (4.4, 2.5, .85, 1.6, dict(lamp=(0, 1.2), curtain=True)), (-4.4, 5.6, .85, 1.62, dict(lamp=(0, 1.2), shade=.5)), (-1.2, 5.75, .6, 1.1, dict(wall="room_dark", shade=.6)), (1.6, 5.6, .85, 1.62, dict(wall="room_dark", curtain=True)), (4.4, 5.6, .85, 1.62, dict(wall="room_dark", shade=.3))):
-        hb.append(window(T, G, R, back, u, z, w, h, (2, 1), room={"pad": .4, **rm}))
-    bx = 1.7; hb.append((bx - .55, bx + .55, 1.0, 3.25)); back.box(DR, "paintgreen", bx - .43, bx + .43, 1.05, 3.1, -.06, -.015, .5, .004)
-    for (a, b, c, d) in ((bx - .55, bx - .43, 1.0, 3.2), (bx + .43, bx + .55, 1.0, 3.2), (bx - .55, bx + .55, 3.1, 3.24)): back.box(T, "casing", a, b, c, d, 0, .034, .5, .004)
-    for (a, b, c, d) in ((bx - .3, bx + .3, 1.2, 1.75), (bx - .3, bx - .02, 1.9, 2.95), (bx + .02, bx + .3, 1.9, 2.95)): back.box(DR, "paintgreen", a, b, c, d, -.02, -.004, .4, .012)
-    siding(W, back, -HX1, -HX0, BASE, EAVE - .24, hb)
+        (hm if u > 3 else hb).append(window(T, G, R, back if u > 3 else wing, u, z, w, h, (2, 1), room={"pad": .4, **rm}))
+    bx = 1.7; hb.append((bx - .55, bx + .55, 1.0, 3.25)); wing.box(DR, "paintgreen", bx - .43, bx + .43, 1.05, 3.1, -.06, -.015, .5, .004)
+    for (a, b, c, d) in ((bx - .55, bx - .43, 1.0, 3.2), (bx + .43, bx + .55, 1.0, 3.2), (bx - .55, bx + .55, 3.1, 3.24)): wing.box(T, "casing", a, b, c, d, 0, .034, .5, .004)
+    for (a, b, c, d) in ((bx - .3, bx + .3, 1.2, 1.75), (bx - .3, bx - .02, 1.9, 2.95), (bx + .02, bx + .3, 1.9, 2.95)): wing.box(DR, "paintgreen", a, b, c, d, -.02, -.004, .4, .012)
+    siding(W, wing, -EX1, -EX0, BASE, EAVE - .24, hb); siding(W, back, -EX0, -HX0, BASE, EAVE - .24, hm); siding(W, back, -HX1, -EX1, BASE, EAVE - .24, [])
+    for f, us, (a, b) in ((wl, -12.2, (-HE, -HD)), (wr, 12.2, (HD, HE))): siding(W, f, a, b, BASE, EAVE - .24, [window(T, G, R, f, us, z, .85, 1.6, (2, 1), room=dict(pad=.4, wall="room_dark", shade=sh, curtain=cu)) for z, sh, cu in ((2.5, .3, False), (5.6, 0, True))])
     BS = Part("Back_Steps"); wx = -bx
-    BS.box("paint_floor", (wx, HD + .65, .98), (1.6, 1.3, .06), None, .35, .006)
-    for i in range(4): BS.box("paint_floor", (wx, HD + 1.42 + i * .27, .76 - i * .2), (1.3, .3, .045), None, .35, .006); BS.box("riser", (wx, HD + 1.30 + i * .27, .66 - i * .2), (1.26, .02, .18), None, .35)
+    BS.box("paint_floor", (wx, HE + .65, .98), (1.6, 1.3, .06), None, .35, .006)
+    for i in range(4): BS.box("paint_floor", (wx, HE + 1.42 + i * .27, .76 - i * .2), (1.3, .3, .045), None, .35, .006); BS.box("riser", (wx, HE + 1.30 + i * .27, .66 - i * .2), (1.26, .02, .18), None, .35)
     for sx in (-1, 1):
-        for y in (.15, 1.22): BS.box("trim", (wx + sx * .75, HD + y, 1.0), (.09, .09, 2.0), None, .4, .006)
-        BS.beam("trim", (wx + sx * .75, HD + .15, 1.92), (wx + sx * .75, HD + 1.22, 1.92), .08, .05, ch=.006)
-        for k in range(9): BS.box("trim", (wx + sx * .75, HD + .26 + k * .11, 1.48), (.03, .03, .85), None, None)
+        for y in (.15, 1.22): BS.box("trim", (wx + sx * .75, HE + y, 1.0), (.09, .09, 2.0), None, .4, .006)
+        BS.beam("trim", (wx + sx * .75, HE + .15, 1.92), (wx + sx * .75, HE + 1.22, 1.92), .08, .05, ch=.006)
+        for k in range(9): BS.box("trim", (wx + sx * .75, HE + .26 + k * .11, 1.48), (.03, .03, .85), None, None)
 
     # ---- corner boards, frieze, eaves, gutters
     for x, sx in ((HX0, -1), (HX1, 1)):
         for y, sy in ((0, -1), (HD, 1)): corner_board(T, x, y, BASE - .02, EAVE - .2, sx, sy)
-    for f, (u0, u1) in ((front, (HX0, HX1)), (back, (-HX1, -HX0))):
+    for x, sx in ((EX0, -1), (EX1, 1)): corner_board(T, x, HE, BASE - .02, EAVE - .2, sx, 1)
+    for f, (u0, u1) in ((front, (HX0, HX1)), (back, (-HX1, -HX0)), (wing, (-EX1, -EX0)), (wl, (-HE, -HD - .3)), (wr, (HD + .3, HE))):
         f.box(T, "trim", u0 - .02, u1 + .02, EAVE - .36, EAVE - .1, 0, .036, .5, .004)
         T.sweep("trim", CROWN, f.p(u0 - .03, EAVE - .22, .03), f.p(u1 + .03, EAVE - .22, .03), f.n, seg=.5)
         T.quad("trim", f.p(u0 - .3, EAVE - .09, 0), f.p(u1 + .3, EAVE - .09, 0), f.p(u1 + .3, EAVE - .09, .44), f.p(u0 - .3, EAVE - .09, .44), .5); T.quad("trim", f.p(u1 + .3, EAVE - .088, 0), f.p(u0 - .3, EAVE - .088, 0), f.p(u0 - .3, EAVE - .088, .44), f.p(u1 + .3, EAVE - .088, .44), .5)
         f.box(T, "trim", u0 - .3, u1 + .3, EAVE - .115, EAVE + .06, .425, .45, .5, .004); gutter(T, f.p(u0 - .3, EAVE - .03, .45), f.p(u1 + .3, EAVE - .03, .45), f.n)
         f.box(T, "trim", u0 - .02, u1 + .02, BASE - .1, BASE + .015, 0, .045, .5, .006)
-    for f, (a, b) in ((left, (-HD, 0)), (right, (0, HD))): f.box(T, "trim", a - .02, b + .02, BASE - .1, BASE + .015, 0, .045, .5, .006)
+    for f, (a, b) in ((left, (-HD, 0)), (right, (0, HD)), (wl, (-HE, -HD)), (wr, (HD, HE))): f.box(T, "trim", a - .02, b + .02, BASE - .1, BASE + .015, 0, .045, .5, .006)
     for x in (HX0 + .1, HX1 - .1): downspout(T, x, HD, 0, EAVE - .02, .5, (0, 1)); 
     for x in (HX0 - .0, HX1 + .0): downspout(T, x + (.12 if x < 0 else -.12), 0, 4.32, EAVE - .02, .5, (0, -1))
     # ---- roof planes, ridge, chimneys
     ov, ex = .45, .32; ze = G0 - ov * math.tan(PITCH) + .1; zr = ridge() + .1; x0, x1 = HX0 - ex, HX1 + ex
     shingles(RF, (x0, -ov, ze), (x1, -ov, ze), (x1, HD / 2, zr), (x0, HD / 2, zr)); shingles(RF, (x1, HD + ov, ze), (x0, HD + ov, ze), (x0, HD / 2, zr), (x1, HD / 2, zr))
     for s in (-1, 1): RF.beam("shingle_edge", (x0, HD / 2 + s * .07, zr + .012), (x1, HD / 2 + s * .07, zr + .012), .16, .02, (0, s * math.sin(PITCH), math.cos(PITCH)), .6)
+    xm, hw = (EX0 + EX1) / 2, (EX1 - EX0) / 2; zw = G0 + hw * math.tan(PITCH) + .1; ya, yb = HD - hw, HE - hw; r0, r1 = (xm, ya, zw), (xm, yb, zw); eL, eR, y0, y1 = EX0 - ov, EX1 + ov, HD + ov, HE + ov       # wing roof: hipped at the end, running into the main slope
+    shingles(RF, (eL, y1, ze), (eL, y0, ze), r0, r1); shingles(RF, (eR, y0, ze), (eR, y1, ze), r1, r0); shingles(RF, (eR, y1, ze), (eL, y1, ze), r1, r1)
+    for p, q in ((r0, r1), (r1, (eL, y1, ze)), (r1, (eR, y1, ze))): RF.beam("shingle_edge", A(p) + A((0, 0, .04)), A(q) + A((0, 0, .04)), .2, .025, seg=.6)
     CH = Part("Chimneys")
     for cx, cy in ((-4.9, HD / 2 + .3), (3.7, HD / 2 + .3)):              # both rise just behind the ridge, about a metre proud of it
         zb = ridge() - abs(cy - HD / 2) * math.tan(PITCH) - .5; zt = ridge() + .85
@@ -272,8 +278,8 @@ def build():
     T.lathe("trim", (dx, dy - .335, da - .17), [(.001, -.02), (.09, -.02), (.09, .02), (.03, .035), (.001, .035)], 20, rot("x", math.pi / 2)); D.box(T, "trim", -.12, .12, da - .2, da + .0, .0, .33, None)
     # ---- foundation, basement windows, meter
     FD = Part("House_Foundation")
-    for f, (a, b) in ((left, (-HD, 0)), (right, (0, HD)), (back, (-HX1, -HX0)), (front, (HX0, HX1))): FD.quad("stone", f.p(a - .03, -.6, .03), f.p(b + .03, -.6, .03), f.p(b + .03, BASE - .06, .03), f.p(a - .03, BASE - .06, .03), .4, (a, 0))
-    for f, u in ((left, -3.2), (left, -7.4), (right, 3.4), (right, 7.0), (back, -3.2)):
+    for f, (a, b) in ((left, (-HD, 0)), (right, (0, HD)), (back, (-HX1, -HX0)), (front, (HX0, HX1)), (wing, (-EX1, -EX0)), (wl, (-HE, -HD)), (wr, (HD, HE))): FD.quad("stone", f.p(a - .03, -.6, .03), f.p(b + .03, -.6, .03), f.p(b + .03, BASE - .06, .03), f.p(a - .03, BASE - .06, .03), .4, (a, 0))
+    for f, u in ((left, -3.2), (left, -7.4), (right, 3.4), (right, 7.0), (wing, -3.2)):
         f.box(FD, "casing", u - .4, u + .4, .42, .8, .0, .05, None, .004); f.box(FD, "black", u - .34, u + .34, .47, .75, .0, .053, None); G.quad("glass", f.p(u - .34, .47, .056), f.p(u + .34, .47, .056), f.p(u + .34, .75, .056), f.p(u - .34, .75, .056))
     out["parts"] = [W, T, G, R, RF, SH, DR, BS, CH, FD] + porch()
     return out["parts"]

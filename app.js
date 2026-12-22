@@ -8,14 +8,15 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { initWalk } from './walk.js?v=22';
-import { addNeighborhood } from './neighborhood.js?v=24';
-import { initDecorator } from './decorator.js?v=26';
+import { initWalk } from './walk.js?v=28';
+import { addBlock } from './block.js?v=1';
+import { FogPass } from './fog.js?v=1';
+import { initDecorator } from './decorator.js?v=28';
 import { initStage } from './stage.js?v=23';
-import { initUI } from './ui.js?v=27';
+import { initUI } from './ui.js?v=28';
 import { skyAt } from './sun.js?v=23';
-import { initSound } from './sound.js?v=25';
-import { light as baked, loadMaterials, bakeLit, skyLit, takeBake, makeSky } from './materials.js?v=23';
+import { initSound } from './sound.js?v=28';
+import { light as baked, lamps as farLamps, loadMaterials, bakeLit, takeBake, makeSky } from './materials.js?v=28';
 
 const PUBLIC_PHOTOS = new Set(['IMG_9899.jpeg','IMG_0134.jpeg','IMG_0135.jpeg','IMG_0136.jpeg',
   'IMG_0137.jpeg','IMG_0138.jpeg','IMG_0140.jpeg']);
@@ -23,7 +24,7 @@ const PUBLIC_PHOTOS = new Set(['IMG_9899.jpeg','IMG_0134.jpeg','IMG_0135.jpeg','
 const $ = id => document.getElementById(id);
 const view = $('view');
 /** picture settings; the bench changes these and calls relight() */
-const set = { hour: 20.5, rolling: false, power: 1, bloom: 0.28, exposure: 2.2, photo: false };
+const set = { hour: 20.5, rolling: false, power: 1, bloom: 0.28, exposure: 2.2, photo: false, creep: 0 };
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.25 : 2));
 renderer.shadowMap.enabled = true;
@@ -41,11 +42,12 @@ const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 400);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.maxPolarAngle = Math.PI * 0.86;           // low views look up at the figure; the floor below keeps the camera out of the ground
-controls.maxDistance = 140;
+controls.maxDistance = 75;
 controls.addEventListener('change', () => {});
 
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));   // 4x anti-aliasing: clapboards and balusters shimmer without it
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) }));   // 4x anti-aliasing: clapboards and balusters shimmer without it
 composer.addPass(new RenderPass(scene, camera));
+const fog = new FogPass(camera); composer.addPass(fog);
 // a single not-a-number pixel would spread through the blur and black out the frame: drop them here
 composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
   fragmentShader: 'varying vec2 u; uniform sampler2D tDiffuse; float k(float x){ return x > 0. ? min(x, 40.) : 0.; } void main(){ vec4 c = texture2D(tDiffuse, u); gl_FragColor = vec4(k(c.r), k(c.g), k(c.b), 1.); }' }));
@@ -74,7 +76,7 @@ let most = 0; THREE.DefaultLoadingManager.onProgress = (u, n, all) => { most = M
 async function loadScene() {
   const root = new THREE.Group(); root.name = 'Scene';
   say('Hanging the clapboards…');
-  const [mats, house, models] = await Promise.all([loadMaterials(Math.min(8, renderer.capabilities.getMaxAnisotropy())), loader.loadAsync('house.glb?v=4'), loader.loadAsync('models.glb?v=3')]);
+  const [mats, house, models] = await Promise.all([loadMaterials(Math.min(8, renderer.capabilities.getMaxAnisotropy())), loader.loadAsync('house.glb?v=5'), loader.loadAsync('models.glb?v=4')]);
   house.scene.traverse(o => { if (!o.isMesh) return; takeBake(o.geometry); o.material = mats[(o.material.name || '').replace(/^m_/, '')] || o.material;
     o.receiveShadow = true; o.castShadow = !NO_SHADOW.test(o.name + (o.material.name || '')); if (o.material.transparent) o.renderOrder = 5; });
   models.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; if (takeBake(o.geometry)) { if (!o.material.userData.b) { bakeLit(o.material); o.material.userData.b = 1; } if (o.material.transparent) { o.material.transparent = false; o.material.alphaTest = 0.4; } } });
@@ -88,25 +90,23 @@ async function loadScene() {
   const post = (name, x, y, z, r, h) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r * .8, r, h, 8), ghost); m.name = name; m.position.set(x, z + h / 2, -y); root.add(m); };
   for (const [n, [x, y]] of Object.entries(spots)) if (!n.startsWith('Porch')) post(n + '_body', x, y, 0, .27, 1.2);
   post('Cairn_body', -3.3, -5.3, 0, 1.0, .9);
-  scene.add(root); return root;
+  scene.add(root);
+  say('Waking the neighbours…'); let block = null; try { block = await addBlock(scene, loader, mats, models.scene); fog.setLamps(block.lamps); } catch (e) { console.warn('the block failed to load', e); }
+  return { root, block };
 }
 
-Promise.all([fetch('scene.json?v=21').then(r => r.json()), fetch('light.json?v=3').then(r => r.json()), loadScene()]).then(async ([json, rng, root]) => {
+Promise.all([fetch('scene.json?v=21').then(r => r.json()), fetch('light.json?v=4').then(r => r.json()), loadScene()]).then(async ([json, rng, { root, block }]) => {
   info = json; range = rng;
-  info.cameras.push({ name: 'Block', photo: '', pos: [38, 42, 70], target: [0, 0, 5], vfov: 45 });
-  let hood = null;
-  try { hood = await addNeighborhood(scene); $('attrib').textContent = hood.attribution; hood.group.traverse(o => o.isMesh && skyLit(o.material)); }
-  catch (e) { console.warn('neighbourhood failed', e); }
-  walk = initWalk({ scene, camera, renderer, orbit: controls, root,
-    extraFloors: hood ? hood.floors : [], extraWalls: hood ? hood.walls : [], extent: hood ? hood.extent : 38,
-    ui: { onWalk: on => ui.walking(on), onPaused: () => ui.paused() } });
+  info.cameras.push({ name: 'Block', photo: '', pos: [-19, 31, 50], target: [4, 0, 5], vfov: 46 });
+  walk = initWalk({ scene, camera, renderer, orbit: controls, root, solid: block ? block.solid : [], fog, sound: () => sound,
+    ui: { onWalk: on => ui.walking(on), onPaused: () => ui.paused(), onTurned: n => ui.turned(n) } });
   for (const L of info.lights) {
     const col = new THREE.Color().setRGB(...L.color);
     let l;
     if (L.type === 'SUN') {
       l = new THREE.DirectionalLight(col, 0); l.target.position.set(0, 2, 0); scene.add(l.target);
       l.castShadow = true; l.shadow.mapSize.set(4096, 4096); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.02;
-      Object.assign(l.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 140 });
+      Object.assign(l.shadow.camera, { left: -50, right: 50, top: 40, bottom: -40, near: 1, far: 170 });
     } else {
       l = L.type === 'SPOT' ? new THREE.SpotLight(col, 0, 0, L.angle, L.blend, 2) : new THREE.PointLight(col, 0, 9, 2);
       l.position.set(...L.pos);
@@ -120,13 +120,13 @@ Promise.all([fetch('scene.json?v=21').then(r => r.json()), fetch('light.json?v=3
   let figure = null; root.traverse(o => { if (!figure && /^Horned_Figure/.test(o.name)) figure = o; });
   const mouth = figure && new THREE.Box3().setFromObject(figure), figureAt = mouth && [(mouth.min.x + mouth.max.x) / 2, mouth.min.y + 1.5, (mouth.min.z + mouth.max.z) / 2];
   sound = initSound({ camera, isClean: () => scene.userData.clean, isBlack: () => stageDesk.black, figure: () => figureAt, onChange: () => ui?.refresh('sound'), say: t => ui?.say(t) });
-  deco = initDecorator({ lights, sound, getHour: () => set.hour, setHour: h => { set.hour = h; set.rolling = false; applyLighting(); ui?.refresh('view'); }, scene, camera, renderer, orbit: controls, root, hood, stage: stageDesk, redLights: lights.filter(l => l.userData.red),
+  deco = initDecorator({ lights, sound, getHour: () => set.hour, setHour: h => { set.hour = h; set.rolling = false; applyLighting(); ui?.refresh('view'); }, scene, camera, renderer, orbit: controls, root, hood: block, getCreep: () => set.creep, setCreep: v => { set.creep = v; applyLighting(); }, stage: stageDesk, redLights: lights.filter(l => l.userData.red),
     onChange: () => ui?.refresh('deco'), say: t => ui?.say(t) });
   await deco.ready;
   ui = initUI({ deco, stage: stageDesk, sound, walk, camera, cameras: info.cameras, set, relight: applyLighting, goTo, hasPhoto: c => PUBLIC_PHOTOS.has(c?.photo), get current() { return current; }, updatePhoto,
     snapshot: () => { composer.render(); return new Promise(ok => renderer.domElement.toBlob(ok, 'image/png')); } });
   applyLighting(); resize(); goTo(info.cameras[0], false);
-  window.__hw = { THREE, scene, camera, deco, walk, stage: stageDesk, renderer, composer, controls, ui, set, sound, goTo: n => goTo(info.cameras.find(c => c.name === n), false), lights };
+  window.__hw = { fog, block, THREE, scene, camera, deco, walk, stage: stageDesk, renderer, composer, controls, ui, set, sound, goTo: n => goTo(info.cameras.find(c => c.name === n), false), lights };
   ui.ready(); renderer.shadowMap.needsUpdate = true;
   const clock = new THREE.Clock(); let frame = 0, slow = 0.016, since = 0;
   renderer.setAnimationLoop(() => {
@@ -157,6 +157,9 @@ function applyLighting() {
   scene.userData.day = d; baked.uClean.value = scene.userData.clean ? 1 : 0;
   if (!nightThings) { nightThings = []; scene.traverse(o => { if (o.userData.nightGlow || o.userData.nightLight) nightThings.push(o); }); }
   for (const o of nightThings) o.isLight ? (o.intensity = o.userData.nightLight * (1 - d)) : (o.material.emissiveIntensity = o.userData.nightGlow * (1 - 0.95 * d));
+  // the fog wall takes the colour of the air: grey-blue at night, white by day, gold at either end
+  fog.setCreep(set.creep); const F = fog.u; { const c = F.uAir.value.copy(k.h).lerp(k.a, .45), g = c.r * .3 + c.g * .5 + c.b * .2; c.lerp(tmpC.setRGB(g * .96, g * 1.02, g), .62).multiplyScalar(1 + 1.1 * k.stars); } F.uSunC.value.copy(k.s).multiplyScalar(.16); F.uSunD.value.copy(k.dir);
+  F.uLampC.value.setRGB(1, .40, .102).multiplyScalar(1.6 * (1 - d)); farLamps.uLampC.value.setRGB(1, .397, .102).multiplyScalar(60 * (1 - d));
   bloom.strength = set.bloom * (1 - 0.8 * d);
   renderer.toneMappingExposure = set.exposure * k.e;
   if (!set.rolling || ++rollTick % 4 === 0) renderer.shadowMap.needsUpdate = true;      // a moving sun only needs fresh shadows every few frames
@@ -174,6 +177,7 @@ function frameLighting() {
   // things you place aren't in the bake: give them an average of the same light
   hemi.color.copy(k.a).multiply(tmpT).multiplyScalar(1.12 - .38 * d).add(tmpC.copy(R.bounce).multiplyScalar(.03));
   hemi.groundColor.copy(k.a).multiplyScalar(.34).add(tmpC.copy(k.s).multiplyScalar(.02)).add(tmpC.copy(R.bounce).multiplyScalar(.055)); hemi.intensity = PI;
+  fog.u.uRed.value.copy(R.bounce).multiplyScalar(1.1 * (1 - .9 * d));
   const w = Math.max(R.warm.r, R.warm.g, R.warm.b);
   for (const m of glows) {
     const red = m.name === 'spotglass' || m.name === 'led_red';

@@ -150,6 +150,16 @@ def scan_model(k, name, loc, rz=0, s=1.0, tint=None, sub=None, tris=None):
     return o
 
 
+def extras():
+    """Shrubs and covered cars at the other houses (the page repeats ours; this is for renders)."""
+    import street as ST
+    src = [bpy.data.objects[f"Shrub_{i}"] for i in range(4)]; car = bpy.data.objects["Driveway_Car"]; out = []
+    def put(o, n, x, y, r, s, dz): q = bpy.data.objects.new(n, o.data); bpy.context.scene.collection.objects.link(q); q.location = (x, y, g(x, y) + dz); q.rotation_euler.z = r; q.scale = (s,) * 3; out.append(q)
+    for i, (x, y, s) in enumerate(ST.SHRUBS): put(src[i % 4], f"Shrub_B{i}", x, y, i * 1.7, s, -.02)
+    for i, (x, y, r) in enumerate(ST.CARS): put(car, f"Car_B{i}", x, y, r, car.scale[0], .03)
+    return out
+
+
 def models():
     out = []; ch = None
     for i, x in enumerate((-4.95, -2.25)):

@@ -39,7 +39,6 @@ input[type=text], input[type=number], select { background: var(--deep); color: v
 #bench { position: relative; grid-area: 2 / 1; min-width: 0; z-index: 3; }
 #shop { grid-area: 1 / 2 / 3 / 3; width: 384px; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 16px 20px 28px; background: var(--grid), var(--mat); border-left: 6px solid var(--deep); z-index: 4; }
 #photo { position: absolute; inset: 0; margin: auto; height: 100%; opacity: 0; pointer-events: none; transition: opacity .35s; }
-#attrib { position: absolute; right: 12px; bottom: 44px; font-size: 11px; line-height: 1.25; color: #ffffffb0; text-shadow: 0 0 3px #000, 0 1px 2px #000; max-width: 46%; text-align: right; pointer-events: none; }
 
 /* ---- over the yard */
 #sign { position: absolute; left: 22px; top: 10px; pointer-events: none; text-shadow: 0 1px 10px #000, 0 0 2px #000; }
@@ -163,7 +162,7 @@ figure div { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } figure b
   #note { flex-wrap: wrap; } #note p { flex: 1 1 60% !important; } #note > span { display: none; } #note .jump { order: 3; flex: 1 0 100%; }
   #shop { grid-area: 2 / 1; width: auto; height: 56dvh; border: 0; border-top: 6px solid var(--deep); } body.shop #bench { display: none; }
   #tag { top: 56px; right: 8px; left: auto; width: 256px; padding: 10px 10px 10px 36px; max-height: calc(100% - 104px); } #tag p { display: none; } #tag h2 { font-size: 23px; margin-bottom: 7px; } #string { display: none; }
-  #attrib { left: 12px; right: 12px; max-width: none; font-size: 9px; bottom: 42px; text-align: left; } #walkBar { padding: 0 12px; flex-wrap: wrap; } main { padding: 48px 16px 70px; } main h2 { font-size: 36px; }
+  #walkBar { padding: 0 12px; flex-wrap: wrap; } main { padding: 48px 16px 70px; } main h2 { font-size: 36px; }
 }
 @media (max-height: 640px) and (min-width: 761px) { #mat { height: 206px; } .cut img { height: 74px; } .print img { height: 62px; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; scroll-behavior: auto !important; } }

@@ -35,9 +35,15 @@ export async function buildMix(ac, { light = false, seed = (Math.random() * 1e9)
   const parts = {}; for (const p in PARTS) { const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 20000; lp.Q.value = .3; parts[p] = { gain: G(0), send: G(0), lp }; parts[p].gain.connect(sum); parts[p].send.connect(conv); }
   const pans = CAST.map((c, i) => { const p = ac.createPanner(); p.panningModel = light ? 'equalpower' : 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = FAR[c][0]; p.rolloffFactor = FAR[c][1]; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 20000; f.Q.value = .3;
     node.connect(f, i).connect(p).connect(parts[c].gain); f.connect(parts[c].send); return { p, f, at: [0, 0, 0] }; });
-  const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 26; const lim = ac.createDynamicsCompressor(); lim.threshold.value = -6; lim.ratio.value = 20; lim.attack.value = .002; lim.release.value = .12; lim.knee.value = 0; const out = G(0); sum.connect(hp).connect(lim).connect(out).connect(ac.destination);
+  const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 26; const lim = ac.createDynamicsCompressor(); lim.threshold.value = -6; lim.ratio.value = 20; lim.attack.value = .002; lim.release.value = .12; lim.knee.value = 0; const out = G(0), wool = ac.createBiquadFilter(); wool.type = 'lowpass'; wool.frequency.value = 20000; wool.Q.value = .5;
+  // the fog's own sound: slow air, under everything
+  const air = ac.createBufferSource(), nb = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate), nd = nb.getChannelData(0); let br = 0; for (let i = 0; i < nd.length; i++) { br += ((Math.random() * 2 - 1) - br) * .06; nd[i] = br * 3 * Math.min(1, i / 4000, (nd.length - i) / 4000); }
+  air.buffer = nb; air.loop = true; const af = ac.createBiquadFilter(), ag = G(0); af.type = 'bandpass'; af.frequency.value = 210; af.Q.value = .7; air.connect(af).connect(ag).connect(hp); air.start();
+  sum.connect(wool).connect(hp).connect(lim).connect(out).connect(ac.destination);
   const circle = G(1); CAST.forEach((c, i) => { if (c === 'circle') pans[i].f.connect(circle); });
   return { ac, node, parts, pans, wet, out, circle, G,
+    fog(k) { const t = ac.currentTime; wool.frequency.setTargetAtTime(20000 * (330 / 20000) ** k, t, .25); ag.gain.setTargetAtTime(.16 * k * k, t, .4); },
+    breath() { const t = ac.currentTime; ag.gain.cancelScheduledValues(t); ag.gain.setTargetAtTime(.5, t, .18); ag.gain.setTargetAtTime(.1, t + .9, .9); af.frequency.setTargetAtTime(430, t, .3); af.frequency.setTargetAtTime(210, t + 1, 1.1); },
     put(i, x, y, z) { pans[i].at = [x, y, z]; place(pans[i].p, x, y, z, ac.currentTime); },
     ear(p, f, u) { const l = ac.listener, t = ac.currentTime; if (l.positionX) { const s = (k, v) => l[k].setTargetAtTime(v, t, .03); s('positionX', p.x); s('positionY', p.y); s('positionZ', p.z); s('forwardX', f.x); s('forwardY', f.y); s('forwardZ', f.z); s('upX', u.x); s('upY', u.y); s('upZ', u.z); } else { l.setPosition(p.x, p.y, p.z); l.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z); } },
     set(S, clean, hush, ramp = .6) { const t = ac.currentTime;
@@ -78,7 +84,9 @@ export function initSound(ctx) {
     const jump = Math.max(0, lum - last); last += (lum - last) * .2; energy = Math.min(1, Math.max(energy * .955, S.follow ? jump * .9 : 0));       // a flash of light makes them strain
     if (t - sent > 90) { sent = t; M.node.port.postMessage({ S: { energy } }); if (`${!!ctx.isClean()}${!!ctx.isBlack()}` !== key) apply(); }
   }
-  return { setOn, toggle: () => setOn(!on), update, addCircle, serialize, load,
+  let fogK = 0, hold = 0;
+  return { setOn, toggle: () => setOn(!on), update,
+    setFog(k) { if (!M || performance.now() < hold || Math.abs(k - fogK) < .02 && k !== 0 || k === fogK) return; fogK = k; M.fog(k); }, breath() { if (M && on) { M.breath(); hold = performance.now() + 1600; fogK = -1; } }, addCircle, serialize, load,
     set(k, v) { if (k === 'vol') { vol = v; if (on && M) M.out.gain.setTargetAtTime(vol ** 1.6 * 1.6, ac.currentTime, .1); } else if (k in S.mix) { S.mix[k] = v; mood = null; } else { S[k] = v; if (k !== 'follow') mood = null; } if (M) M.set(S, !!ctx.isClean(), !!ctx.isBlack(), .15); save(); },
     pick(k) { const f = S.follow; S = structuredClone(MOODS[k]); S.follow = f; mood = k; apply(); save(); },
     get on() { return on; }, get state() { return S; }, get mood() { return mood; }, get vol() { return vol; }, get mixer() { return M; } };

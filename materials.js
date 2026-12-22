@@ -7,28 +7,26 @@ export const light = {           // shared by every baked material; the page's s
   uFill: { value: new THREE.Color(0, 0, 0) },     // daylight bounced off the ground and the street, which reaches under the porch roof
   uClean: { value: 0 },          // 1 = the Halloween display is away: use the light baked without its candles and shadows
 };
-const VERT_HEAD = 'attribute vec3 bake, bake2;\nuniform float uClean;\nvarying vec3 vBake;\n';
-const FRAG_HEAD = 'varying vec3 vBake;\nuniform vec3 uRed, uWarm, uSky, uFill;\n';
+/** the street lamps too far off to be worth a real light: position in the page's axes, and their colour right now */
+export const lamps = { uLamp: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, -999, 0)) }, uLampC: { value: new THREE.Color(0, 0, 0) } };
+const VERT_HEAD = 'attribute vec3 bake, bake2;\nuniform float uClean, uLit;\nvarying vec3 vBake, vWp;\n';
+const FRAG_HEAD = 'varying vec3 vBake, vWp;\nuniform vec3 uRed, uWarm, uSky, uFill, uLamp[4], uLampC;\n';
 
+const LIT = { uLit: { value: 1 } };
 /** Use the baked layers as this material's indirect light, and let the sky layer dim reflections in sheltered places. */
-export function bakeLit(m) {
+export function bakeLit(m, own = LIT) {        // own.uLit: 0 for a house with nobody home
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, light);
-    s.vertexShader = VERT_HEAD + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBake = vec3(bake.r * bake.r, mix(bake.gb * bake.gb, bake2.gb * bake2.gb, uClean));');
+    Object.assign(s.uniforms, light, lamps, own);
+    s.vertexShader = VERT_HEAD + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBake = vec3(bake.r * bake.r, mix(bake.gb * bake.gb, bake2.gb * bake2.gb, uClean)); vBake.g *= uLit; vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     s.fragmentShader = FRAG_HEAD + s.fragmentShader.replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
       irradiance = max(uRed * vBake.r + uWarm * vBake.g + uSky * vBake.b + uFill * sqrt(vBake.b), vec3(0.0));
+      if (uLampC.r > 0.0) { vec3 wn = inverseTransformDirection(normal, viewMatrix); for (int i = 0; i < 4; i++) { vec3 q = uLamp[i] - vWp; float d2 = dot(q, q), k = 1.0 - smoothstep(300.0, 900.0, d2); if (k > 0.0) { q *= inversesqrt(d2); irradiance += uLampC * (k * max(dot(wn, q), 0.0) * smoothstep(-0.05, 0.35, q.y) / d2) * smoothstep(0.0, 0.5, vBake.b); } } }
       #ifdef USE_ENVMAP
         iblIrradiance = vec3( 0.0 ); radiance *= 0.12 + 0.88 * smoothstep( 0.02, 0.7, vBake.b );
       #endif`);
   };
   m.customProgramCacheKey = () => 'bake';
   return m;
-}
-/** The rest of the block isn't baked: it only sees the sky, never this yard's floodlights. */
-export function skyLit(m) {
-  if (m.userData.skyLit || !m.isMeshStandardMaterial) return m; m.userData.skyLit = true;
-  m.onBeforeCompile = s => { s.uniforms.uSky = light.uSky; s.fragmentShader = 'uniform vec3 uSky;\n' + s.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n irradiance = uSky * 0.75;\n #ifdef USE_ENVMAP\n iblIrradiance = vec3(0.0); radiance *= 0.3;\n #endif'); };
-  m.customProgramCacheKey = () => 'skylit'; return m;
 }
 /** GLTFLoader files the baked colours under "color"; rename so three doesn't tint with them. */
 export function takeBake(geo) {
@@ -37,7 +35,7 @@ export function takeBake(geo) {
 }
 
 export async function loadMaterials(aniso = 8) {
-  const spec = await fetch('tex/materials.json?v=1').then(r => r.json()), TL = new THREE.TextureLoader(), cache = {}, out = {};
+  const spec = await fetch('tex/materials.json?v=2').then(r => r.json()), TL = new THREE.TextureLoader(), cache = {}, out = {};
   const wait = [];
   const tex = (set, ch, tile) => {
     const k = `${set}_${ch}`;

@@ -14,7 +14,7 @@ SPEC = {
  "curtain": S(set="plaster", tile=.9, tint=(1.05, 1.0, .92), n=.4, double=True), "shade": S(set="plaster", tile=1.5, tint=(1.1, 1.05, .92), n=.2, double=True), "art": S(tint=(.16, .15, .1), rough=.4), "lamp": S(tint=(1, .8, .55), rough=.5, emit=(1.0, .62, .3), power=9.0),
  "mulch": S(set="mulch", tile=2.0, tint=(1, 1, 1)), "litter": S(set="litter", tile=1.26, tint=(1, 1, 1)), "lawn": S(set="lawn", tile=2.0, tint=(1, 1, 1)), "asphalt": S(set="asphalt", tile=3.0, tint=(1, 1, 1)), "drive": S(set="asphalt", tile=2.6, tint=(.9, .9, .92)), "walk": S(set="concrete", tile=2.6, tint=(.72, .69, .66)),
  "bark": S(set="bark", tile=1.1, tint=(1, 1, 1)), "leaf": S(set="leaves", tile=1, tint=(1, 1, 1), rough=.62, cut=True, double=True), "leaf_ground": S(set="leaves", tile=1, tint=(.8, .72, .66), rough=.5, cut=True, double=True), "grass": S(set="grass", tile=1, tint=(.8, .85, .75), rough=.7, cut=True, double=True),
- "nb_siding": S(set="paint", tile=1.7, tint=(.13, .16, .17)), "nb_siding2": S(set="paint", tile=1.7, tint=(.42, .38, .3)), "nb_trim": S(set="paint", tile=1.3, tint=(.8, .79, .75)),
+ "hb_body": S(set="paint", tile=1.7, tint=(.36, .42, .38)), "hb_shake": S(set="shake", tile=1.5, tint=(.36, .42, .38)), "hb_trim": S(set="paint", tile=1.3, tint=(.92, .9, .84)), "hb_accent": S(set="paint", tile=1.0, tint=(.1, .16, .13), rough=.85), "hb_door": S(set="paint", tile=1.0, tint=(.2, .035, .03), rough=.75), "hb_roof": S(set="shingle", tile=2.35, tint=(1, 1, 1)),
  "plastic_black": S(tint=(.016, .016, .018), rough=.46), "plastic_green": S(tint=(.012, .04, .025), rough=.45), "wire": S(tint=(.012, .012, .012), rough=.6), "pole": S(set="bark", tile=1.6, tint=(.55, .5, .46), n=.5), "steel": S(tint=(.32, .33, .34), rough=.38, metal=.9), "wax": S(tint=(.78, .55, .3), rough=.38, emit=(1.0, .36, .07), power=.26, sss=.4), "flame": S(tint=(1, .7, .3), rough=.5, emit=(1.0, .55, .16), power=26.0), "starglass": S(tint=(.5, .3, .12), rough=.18, emit=(1.0, .5, .14), power=3.2, double=True), "starglass_dim": S(tint=(.35, .14, .08), rough=.18, emit=(1.0, .16, .05), power=.5, double=True),
  "wreath": S(tint=(.022, .038, .018), rough=.7, double=True), "moss": S(tint=(.05, .06, .032), rough=.9), "twig": S(tint=(.018, .014, .012), rough=.8), "wicker": S(set="honey", tile=.12, tint=(.35, .3, .25), rough=1.0), "led_red": S(tint=(.6, .02, .01), rough=.3, emit=(1.0, .03, .012), power=16.0), "led_warm": S(tint=(.8, .5, .2), rough=.3, emit=(1.0, .55, .2), power=12.0),
  "spotglass": S(tint=(.3, .02, .01), rough=.2, emit=(1.0, .02, .008), power=14.0),
@@ -28,7 +28,10 @@ def web(path):
 def blender(only=None):
     import bpy, os
     out = {}
-    for k, s in SPEC.items():
+    painted = {}
+    for q in list(bpy.data.materials):                          # hb_body@sage and friends: the same surface in another colour
+        if '@' in q.name: import scene; b_, c_ = q.name.split('@'); painted[q.name] = {**SPEC[b_], 'tint': scene.PAINT[c_][scene.SLOT.index(b_)]}
+    for k, s in {**SPEC, **painted}.items():
         m = bpy.data.materials.get(k)
         if m is None: m = bpy.data.materials.new(k)
         m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); L = nt.links.new

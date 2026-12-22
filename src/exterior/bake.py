@@ -8,7 +8,10 @@ import scene as SC, mats
 OUT = "/home/claude/webout"; os.makedirs(OUT, exist_ok=True); GT = "/home/claude/tools/node_modules/.bin/gltf-transform"
 t0 = time.time(); log = lambda *a: print("LOG", f"{time.time() - t0:.0f}s", *a, flush=True)
 O = SC.assemble(9000); SC.setup(48, 100); s = bpy.context.scene
-still = O["house"] + O["yard"] + O["bits"] + O["models"]
+import street
+REP = dict(A=12, B=0, C=1, D=14, E=5, F=3, G=17)                                                      # which copy of each design gets baked (lights on, real neighbours either side)
+reps = [o for o in O["homes"] if any(o.name.startswith(f"Home_{n}_{k}_") for k, n in REP.items())]; log("homes", len(reps), [o.name for o in reps][::5])
+still = O["house"] + O["yard"] + O["bits"] + O["models"] + O["street"] + reps
 bpy.context.view_layer.update()
 # ---------------------------------------------------------------- probes: one per distinct (point, facing) pair
 P, NR, idx, base = [], [], [], 0
@@ -39,23 +42,26 @@ def run(name, direct, spp):
     if os.path.exists(f) and len(np.load(f)) == len(P): log("reuse", name); return np.load(f)
     s.cycles.samples = spp; s.render.bake.use_pass_direct = direct; s.render.bake.use_pass_indirect = True; bpy.ops.object.bake(type="DIFFUSE"); v = np.empty(len(V) * 4, np.float32); at.data.foreach_get("color", v); v = v.reshape(-1, 3, 4)[..., :3].mean(1); log(name, v.mean(0), np.quantile(v.max(1), (.5, .9, .99))); np.save(f, v); return v
 w = bpy.data.worlds.new("k"); s.world = w; w.use_nodes = True; bg = w.node_tree.nodes["Background"]
-bg.inputs[1].default_value = 0; emit(False); SC.lights(1, 0, 0, 0); red = run("red", False, 40)[:, 0]; clear()
-emit(True); SC.lights(0, 1, 0, 0); warm = run("warm", True, 40); clear()
-emit(False); bg.inputs[0].default_value = (1, 1, 1, 1); bg.inputs[1].default_value = 1; sky = run("sky", True, 32).mean(1)
+bg.inputs[1].default_value = 0; emit(False); SC.lights(1, 0, 0, 0); red = run("red", False, 14)[:, 0]; clear()
+emit(True); SC.lights(0, 1, 0, 0); warm = run("warm", True, 26); clear()
+emit(False); bg.inputs[0].default_value = (1, 1, 1, 1); bg.inputs[1].default_value = 1; sky = run("sky", True, 26).mean(1)
 # ---------------------------------------------------------------- the same house with nothing out for Halloween (candles, altar, figures and wreaths gone)
 DECOR = [o for o in O["bits"] if not o.name.startswith(("Star_Lantern", "Hanging_Baskets"))] + [o for o in O["yard"] if o.name == "Red_Fixtures"]
 for o in bpy.data.objects:
-    if o.type == "MESH" and o is not pr and (o not in still or o in DECOR): o.hide_render = True
+    if o.type == "MESH" and o is not pr and ((o not in still and o not in O['homes'] and o not in O['extras']) or o in DECOR): o.hide_render = True
 log("hidden", sum(o.hide_render for o in bpy.data.objects))
-emit(False); sky2 = run("sky_clean", True, 32).mean(1); bg.inputs[1].default_value = 0; emit(True); SC.lights(0, 1, 0, 0)
+emit(False); sky2 = run("sky_clean", True, 26).mean(1); bg.inputs[1].default_value = 0; emit(True); SC.lights(0, 1, 0, 0)
 for o in [o for o in s.objects if o.type == "LIGHT" and o.name in ("Warm_0", "Warm_1", "Warm_2")]: bpy.data.objects.remove(o)
-warm2 = run("warm_clean", True, 40); clear()
+warm2 = run("warm_clean", True, 26); clear()
 for o in bpy.data.objects: o.hide_render = False
 warm = warm @ np.array((.45, .45, .1)); warm2 = warm2 @ np.array((.45, .45, .1))
 R = dict(red=float(np.quantile(red, .997)), warm=float(np.quantile(warm, .985)), sky=1.0)                # range of each channel
 enc = np.stack([np.sqrt(np.clip(red / R["red"], 0, 1)), np.sqrt(np.clip(warm / R["warm"], 0, 1)), np.sqrt(np.clip(sky, 0, 1))], 1).astype(np.float32); enc2 = np.stack([np.zeros(len(warm2)), np.sqrt(np.clip(warm2 / R["warm"], 0, 1)), np.sqrt(np.clip(sky2, 0, 1))], 1).astype(np.float32); np.savez(f"{OUT}/bake.npz", enc=enc, enc2=enc2)
 bpy.data.objects.remove(pr); json.dump(R, open(f"{OUT}/light.json", "w")); log("ranges", R)
+homes = {}
 for o, ix in zip(still, idx):
+    if o in reps:                                                # back to the drawing board: at the origin, unmirrored, with plain material names
+        me = o.data.copy(); q = bpy.data.objects.new(o.name.split("_", 2)[2], me); s.collection.objects.link(q); homes.setdefault(q.name[0], []).append(q); ca = me.color_attributes.new("Col", "BYTE_COLOR", "CORNER"); v = np.ones((len(ix), 4), np.float32); v[:, :3] = enc[ix]; v[:, 0] = 0; ca.data.foreach_set("color_srgb", v.ravel()); me.color_attributes.active_color = ca; me.color_attributes.render_color_index = 0; continue
     if o.data.users > 1: o.data = o.data.copy()
     ca = o.data.color_attributes.new("Col", "BYTE_COLOR", "CORNER"); q = np.ones((len(ix), 4), np.float32); q[:, :3] = enc[ix]; ca.data.foreach_set("color_srgb", q.ravel()); cb = o.data.color_attributes.new("Clean", "BYTE_COLOR", "CORNER"); q = np.ones((len(ix), 4), np.float32); q[:, :3] = enc2[ix]; cb.data.foreach_set("color_srgb", q.ravel()); ca = o.data.color_attributes["Col"]; o.data.color_attributes.active_color = ca; o.data.color_attributes.render_color_index = 0
 
@@ -72,7 +78,7 @@ blank = {k: bpy.data.materials.new("m_" + k) for k in mats.SPEC}
 def merge(objs, prefix, by_obj=False):
     out = []; bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
-        for i, sl in enumerate(o.data.materials): o.data.materials[i] = blank[sl.name]
+        for i, sl in enumerate(o.data.materials): o.data.materials[i] = blank.get(sl.name) or blank["trim"]
         o.select_set(True)
     if by_obj: return objs
     bpy.context.view_layer.objects.active = objs[0]; bpy.ops.object.join(); j = bpy.context.view_layer.objects.active; bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.mesh.separate(type="MATERIAL"); bpy.ops.object.mode_set(mode="OBJECT")
@@ -86,4 +92,9 @@ rooms = [o for o in O["house"] if o.name == "Room_Placeholder"]; rest = [o for o
 A = merge(rooms, "Room_") + merge(rest, "S_") + merge(fix, "", True) + merge(O["bits"], "", True)
 gltf(A, "/tmp/house_raw.glb", export_materials="EXPORT"); squash("/tmp/house_raw.glb", f"{OUT}/house.glb", False)
 gltf(O["models"], "/tmp/models_raw.glb", export_image_format="JPEG", export_jpeg_quality=92); squash("/tmp/models_raw.glb", f"{OUT}/models.glb")
+B = merge(O["street"], "B_"); gltf(B, "/tmp/street_raw.glb", export_materials="EXPORT"); squash("/tmp/street_raw.glb", f"{OUT}/street.glb", False)
+split = [(k, [o for o in v if not o.name.endswith("Room")], [o for o in v if o.name.endswith("Room")]) for k, v in sorted(homes.items())]; HM = [q for k, a, r in split for q in merge(a, k + "__") + merge(r, k + "__Room_")]; gltf(HM, "/tmp/homes_raw.glb", export_materials="EXPORT"); squash("/tmp/homes_raw.glb", f"{OUT}/homes.glb", False)
+import block
+json.dump({"homes": [dict(k=p[0], x=round(q[0], 3), y=round(q[2], 3), z=round(-q[1], 3), turn=round(p[3], 4), mirror=bool(p[4]), paint=p[5], lit=bool(p[6]), s=p[7], path=[round(q[5], 2), round(-q[6], 2)]) for p in street.PLACE for q in (street.spot(p),)], "lamps": [[round(x, 2), round(z, 2), round(-y, 2)] for x, y, z in street.LAMPS],
+           "shrubs": [[x, round(float(street.ground(x, y)) - .02, 3), -y, s] for x, y, s in street.SHRUBS], "cars": [[x, round(float(street.ground(x, y)) + .03, 3), -y, round(r, 3)] for x, y, r in street.CARS], "paint": SC.PAINT, "slots": SC.SLOT}, open(f"{OUT}/block.json", "w"), separators=(",", ":"))
 json.dump({"tris": {o.name: len(o.data.polygons) for o in A}}, open(f"{OUT}/info.json", "w")); log("done")

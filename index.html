@@ -50,6 +50,8 @@
   .lede { color:var(--dim); max-width:720px; }
   .pairs { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:18px; margin-top:20px; }
   figure { margin:0; }
+  .wide { display:grid; grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); gap:18px; margin-top:20px; } .wide img { width:100%; aspect-ratio:3/2; object-fit:cover; display:block; border-radius:4px; cursor:zoom-in; }
+  @media (max-width:500px) { .wide { grid-template-columns:1fr; } }
   .pair { display:grid; grid-template-columns:1fr 1fr; gap:3px; }
   .pair img { width:100%; aspect-ratio:3/4; object-fit:cover; display:block; border-radius:3px; cursor:zoom-in; }
   figcaption { font:12px system-ui; color:var(--dim); margin-top:5px; }
@@ -354,15 +356,18 @@ function buildPairs() {
   const shots = [['Cam_01_Street_Wide','IMG_9899'],['Cam_03_Ritual','IMG_0134'],['Cam_04_Horned_Figure','IMG_0135'],
     ['Cam_05_Low_Angle','IMG_0137'],['Cam_08_Overhead','IMG_0140'],
     ['Cam_01_Street_Wide','day'],['Cam_03_Ritual','day']];
+  const wide = document.createElement('div'); wide.className = 'wide'; box.before(wide);
+  for (const [f, t] of [['Yard', 'Ten worshippers at the stone altar'], ['Porch', 'The porch'], ['Hero', 'From across the street'], ['Side', 'The side nobody photographed (invented)']])
+    wide.insertAdjacentHTML('beforeend', `<figure><img loading="lazy" src="renders/${f}.jpg?v=20" alt="${t}"><figcaption>${t}</figcaption></figure>`);
   for (const [r, p] of shots) {
     const f = document.createElement('figure');
-    const right = p === 'day' ? `renders/${r}_day.jpg` : `photos/${p}.jpg`;
-    f.innerHTML = `<div class="pair"><img loading="lazy" src="renders/${r}.jpg" alt="render">` +
+    const right = p === 'day' ? `renders/${r}_day.jpg?v=20` : `photos/${p}.jpg`;
+    f.innerHTML = `<div class="pair"><img loading="lazy" src="renders/${r}.jpg?v=20" alt="render">` +
       `<img loading="lazy" src="${right}" alt=""></div>` +
       `<figcaption>${LABELS[r]} · ${p === 'day' ? 'night and day' : 'render vs photo'}</figcaption>`;
     box.appendChild(f);
   }
-  box.addEventListener('click', e => { if (e.target.tagName === 'IMG') {
+  for (const b of [box, wide]) b.addEventListener('click', e => { if (e.target.tagName === 'IMG') {
     $('lightbox').querySelector('img').src = e.target.src; $('lightbox').style.display = 'grid'; } });
   $('lightbox').onclick = () => $('lightbox').style.display = 'none';
 }

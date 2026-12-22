@@ -20,7 +20,7 @@ export const LIGHTS = {
   hellfire: { name: 'Hellfire pit', type: 'point', color: '#ff2e08', intensity: 45, pit: true, effect: 'flicker', desc: 'Glowing pit of coals that throws a low, red, flickering light.' },
   blacklight:{ name: 'Blacklight', type: 'spot', color: '#6a1cff', intensity: 450, angle: 40, penumbra: 0.6, desc: 'Violet UV-style wash. Bone and pale robes glow under it.' },
   bloodmoon:{ name: 'Blood moon', type: 'bloodmoon', desc: 'Huge red moon over the house; turns the night sky and fog crimson.' },
-  chant:    { name: 'Coven chant', type: 'chant', desc: 'Low droning choir that gets louder as you walk toward it. Click once to enable sound.' },
+  chant:    { name: 'Coven chant', type: 'chant', desc: 'A second circle of voices, coming from wherever you put it. Turn the sound on to hear it.' },
   lightning:{ name: 'Lightning storm', type: 'lightning', desc: 'Random lightning flashes across the whole sky.' },
   fog:      { name: 'Ground fog', type: 'fog', color: '#b9c2d0', radius: 3, desc: 'A low patch of drifting fog.' },
 };
@@ -228,40 +228,8 @@ export function initDecorator(ctx) {
     else if (moonSaved) { scene.background.copy(moonSaved.bg); scene.fog.color.copy(moonSaved.fog); moonSaved = null; }
   }
 
-  // ---- coven chant: a synthesized droning choir as positional audio
-  let listener = null;
-  const audioOK = () => listener && listener.context.state === 'running';
-  function startChant(wrap) {
-    if (!listener) { listener = new THREE.AudioListener(); camera.add(listener); }
-    const ctxA = listener.context;
-    const out = ctxA.createGain(); out.gain.value = 0.0;
-    const voices = [];
-    const notes = [73.42, 110.0, 146.83, 174.61, 220.0];   // D minor stack
-    for (const [i, f] of notes.entries()) {
-      const o = ctxA.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = (Math.random() - 0.5) * 14;
-      const vib = ctxA.createOscillator(); vib.frequency.value = 4.5 + Math.random(); const vg = ctxA.createGain(); vg.gain.value = 3;
-      vib.connect(vg).connect(o.detune);
-      const g = ctxA.createGain(); g.gain.value = 0.12 / (1 + i * 0.4);
-      for (const [fq, q, amp] of [[650, 9, 1], [1080, 11, 0.5], [2650, 14, 0.15]]) {   // "ah" formants
-        const bp = ctxA.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = fq; bp.Q.value = q;
-        const ag = ctxA.createGain(); ag.gain.value = amp;
-        o.connect(bp).connect(ag).connect(g);
-      }
-      const swell = ctxA.createOscillator(); swell.frequency.value = 0.07 + i * 0.013; const sg = ctxA.createGain(); sg.gain.value = 0.06 / (1 + i * 0.4);
-      swell.connect(sg).connect(g.gain);
-      g.connect(out); voices.push(o, vib, swell);
-    }
-    const drone = ctxA.createOscillator(); drone.type = 'sine'; drone.frequency.value = 36.7;
-    const dg = ctxA.createGain(); dg.gain.value = 0.25; drone.connect(dg).connect(out); voices.push(drone);
-    voices.forEach(v => v.start());
-    const pa = new THREE.PositionalAudio(listener);
-    pa.setNodeSource(out); pa.setRefDistance(2.5); pa.setRolloffFactor(1.6); pa.setDistanceModel('inverse');
-    pa.position.y = 1; wrap.add(pa);
-    out.gain.setTargetAtTime(0.9, ctxA.currentTime + 0.1, 1.5);
-    wrap.userData.dispose = () => { try { voices.forEach(v => v.stop()); pa.disconnect(); } catch (e) {} };
-  }
-  const wakeAudio = () => { if (listener && listener.context.state !== 'running') listener.context.resume(); };
-  addEventListener('pointerdown', wakeAudio); addEventListener('keydown', wakeAudio);
+  // ---- coven chant: the circle's voices, coming from wherever you put it (sound.js)
+  function startChant(wrap) { const stop = ctx.sound?.addCircle(wrap); wrap.userData.dispose = () => stop?.(); }
 
   function applyLightProps(w) {
     const u = w.userData, L = u.light;
@@ -515,7 +483,7 @@ export function initDecorator(ctx) {
     return o;
   }
   function serialize(withStage = false) {        // lighting travels with files and links, but isn't part of undo
-    return { v: 1, items: decor.children.map(serializeItem), hidden: [...hiddenGroups], ...(withStage ? { stage: ctx.stage?.serialize(), hour: Math.round(ctx.getHour() * 100) / 100 } : {}) };
+    return { v: 1, items: decor.children.map(serializeItem), hidden: [...hiddenGroups], ...(withStage ? { stage: ctx.stage?.serialize(), hour: Math.round(ctx.getHour() * 100) / 100, sound: ctx.sound?.serialize() } : {}) };
   }
   let building = false;
   async function load(state) {
@@ -559,7 +527,7 @@ export function initDecorator(ctx) {
   }
   async function importFile(f) {
     let st; try { st = JSON.parse(await f.text()); if (!st || !Array.isArray(st.items)) throw 0; } catch (e) { say("That isn't a Helloween yard file. Look for one named helloween-layout.json."); return; }
-    await load(st); ctx.stage?.load(st.stage); if (+st.hour >= 0) ctx.setHour(+st.hour % 24); commit(); say('Yard opened.');
+    await load(st); ctx.stage?.load(st.stage); ctx.sound?.load(st.sound); if (+st.hour >= 0) ctx.setHour(+st.hour % 24); commit(); say('Yard opened.');
   }
   const shareUrl = async () => location.origin + location.pathname + '#d=' + await toB64(JSON.stringify(serialize(true)));
 
@@ -655,7 +623,7 @@ export function initDecorator(ctx) {
     const m = location.hash.match(/#d=([\w-]+)/);
     if (m) { try { state = JSON.parse(await fromB64(m[1])); } catch (e) { console.warn('bad share link', e); } }
     if (!state) { try { state = JSON.parse(localStorage.getItem('helloween-layout') || 'null'); } catch (e) {} }
-    if (state) { await load(state); if (state.stage) ctx.stage?.load(state.stage); if (+state.hour >= 0) ctx.setHour(+state.hour % 24); }
+    if (state) { await load(state); if (state.stage) ctx.stage?.load(state.stage); if (state.sound) ctx.sound?.load(state.sound); if (+state.hour >= 0) ctx.setHour(+state.hour % 24); }
     commit();
   })();
 

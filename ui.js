@@ -2,7 +2,8 @@
 // selected, and a workshop with every control. All drawing of controls happens here; app.js, decorator.js and
 // stage.js do the work and call refresh() when something changes.
 import * as THREE from 'three';
-import { LIGHTS, EFFECTS } from './decorator.js?v=23';
+import { LIGHTS, EFFECTS } from './decorator.js?v=25';
+import { MOODS, PARTS } from './sound.js?v=25';
 import { LOOKS, GROUPS, FX } from './stage.js?v=23';
 import { TIMES, SUNRISE, SUNSET, clock } from './sun.js?v=23';
 
@@ -16,6 +17,7 @@ const STEPS = [
   ['dress', 'Dress', 'Drag a piece up into the yard, or click it and then click a spot.'],
   ['pose', 'Pose', 'Pick a body, then a pose. Bend joints one at a time for the rest.'],
   ['light', 'Light', 'Pick a look for the whole yard. Then adjust it, or plant lamps of your own.'],
+  ['sound', 'Sound', 'Every sound here comes from a made-up throat. Walk toward one and it gets closer.'],
   ['show', 'Show', 'String looks together as cues. They play in order, then start over.'],
   ['keep', 'Keep', 'Your yard saves itself in this browser. Take it further from here.'],
 ];
@@ -45,7 +47,7 @@ const DRAW = {
 const lampArt = k => `<svg viewBox="-4 -2 80 78" aria-hidden="true">${DRAW[k](LIGHTS[k].color)}</svg>`;
 
 export function initUI(ctx) {
-  const { deco, stage, walk, camera, cameras, set, relight, goTo } = ctx;
+  const { deco, stage, sound, walk, camera, cameras, set, relight, goTo } = ctx;
   let step = 'look', shop = false, knot = null, knotY = .3, link = null, sayTimer = 0;
   const { catalog } = deco, work = $('work'), note = $('note'), tag = $('tag'), shopEl = $('shop'), view = $('view'), body = document.body;
   const touch = matchMedia('(pointer: coarse)').matches;
@@ -97,6 +99,10 @@ export function initUI(ctx) {
         ${pickOne('q:fx', 'Movement', l.wash.fx, Object.entries(FX).filter(([k]) => !['lightning', 'sweep'].includes(k)))}${range('q:speed', 'Speed', l.wash.s, .2, 3, .05)}</div>
         <div class="btns" style="margin-top:8px">${btn('black', stage.black ? 'Lights back on' : 'Blackout', { on: stage.black, title: 'B' })}${btn('thunder', stage.thunder ? 'Thunder sound on' : 'Thunder sound off', { on: stage.thunder })}</div></section>
       <section><h3>Plant a lamp</h3><div class="row">${Object.keys(LIGHTS).map(k => cut(k)).join('')}</div></section>`; },
+    sound: () => { const s = sound.state; return `<section style="width:210px"><h3>Voices</h3><div class="btns" style="margin-bottom:6px">${btn('sound', sound.on ? 'Turn the sound off' : 'Turn the sound on', { cls: sound.on ? '' : 'main', title: 'M' })}</div>${range('s:vol', 'Volume', sound.vol, 0, 1, .01)}${check('s:follow', 'React to lights', s.follow)}</section>
+      <section style="width:392px"><h3>Who's out there</h3><div class="btns">${Object.entries(MOODS).map(([k, m]) => btn('mood', m.name, { v: k, on: sound.mood === k, press: 1 })).join('')}</div></section>
+      <section><h3>How they sound</h3><div style="width:260px">${range('s:growl', 'Growl', s.growl, 0, 1, .01)}${range('s:depth', 'Depth', s.depth, 0, 1, .01)}${range('s:unrest', 'Unrest', s.unrest, 0, 1, .01)}${range('s:echo', 'Echo', s.echo, 0, 1, .01)}</div></section>
+      <section><h3>How much of each</h3><div class="fields" style="--w:150px">${Object.entries(PARTS).map(([p, n]) => range('s:' + p, n, s.mix[p], 0, 1, .01)).join('')}</div></section>`; },
     show: () => {
       const q = stage.cues, px = q.length ? Math.min(34, Math.max(13, 176 / Math.min(...q.map(c => c.hold + c.fade)))) : 0;
       return `<section style="width:200px"><h3>${q.length ? `${q.length} cue${q.length > 1 ? 's' : ''}, ${Math.round(q.reduce((a, c) => a + c.hold + c.fade, 0))} seconds` : 'No cues yet'}</h3><div class="btns">${q.length ? btn('play', stage.playing >= 0 ? 'Stop the show' : 'Play the show', { cls: 'main' }) : btn('sample', 'Play a sample show', { cls: 'main' })}${btn('addcue', 'Add this look')}${q.length ? btn('clearcues', 'Remove all') : ''}</div></section>
@@ -157,17 +163,18 @@ export function initUI(ctx) {
     const l = stage.look, items = deco.items(), s = deco.selectedInfo;
     paint(shopEl, `<header><h2>Workshop</h2>${btn('shop', 'Close')}</header><p class="fine">Every control in one place.</p>
       <section><h3>Picture</h3>${range('view:hour', 'Time of day', set.hour, 0, 23.95, .05)}${range('view:power', 'Lamp power', set.power, 0, 3, .01)}${range('view:bloom', 'Glow', set.bloom, 0, 2, .01)}${range('view:exposure', 'Exposure', set.exposure, .4, 6, .01)}${range('q:haze', 'Haze', l.haze, 0, 1, .01)}<div class="btns" style="margin-top:6px">${btn('viewreset', 'Reset the picture')}</div></section>
+      <section><h3>Sound</h3><div class="btns" style="margin-bottom:6px">${btn('sound', sound.on ? 'Turn the sound off' : 'Turn the sound on', { on: sound.on })}</div>${range('s:vol', 'Volume', sound.vol, 0, 1, .01)}${['growl', 'depth', 'unrest', 'echo'].map(k => range('s:' + k, k[0].toUpperCase() + k.slice(1), sound.state[k], 0, 1, .01)).join('')}${Object.entries(PARTS).map(([k, n]) => range('s:' + k, n, sound.state.mix[k], 0, 1, .01)).join('')}${check('s:follow', 'React to lights', sound.state.follow)}</section>
       <section><h3>Fixtures</h3><p class="fine">The second colour is used by chase, alternate and breathe.</p>${Object.entries(GROUPS).map(([g, i]) => `<div class="fix"><b title="${esc(i.hint)}">${i.name}</b><input type="color" data-set="g:${g}:c" value="${l[g].c}" aria-label="${i.name} colour"><input type="color" data-set="g:${g}:c2" value="${l[g].c2}" aria-label="${i.name} second colour"><select data-set="g:${g}:fx" aria-label="${i.name} movement">${Object.entries(FX).map(([k, n]) => `<option value="${k}" ${l[g].fx === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
         <div class="ends">Level<input type="range" data-set="g:${g}:l" min="0" max="3" step=".02" value="${l[g].l}" aria-label="${i.name} level">Speed<input type="range" data-set="g:${g}:s" min=".2" max="3" step=".05" value="${l[g].s}" aria-label="${i.name} speed"></div></div>`).join('')}
         <label class="check"><input type="checkbox" data-set="fast:on" ${stage.fast ? 'checked' : ''}><span>Allow fast strobe, up to 12 a second<br><span class="fine">Can trigger seizures in photosensitive people. Turns itself off when the page reloads.</span></span></label></section>
       ${s?.rig ? `<section><h3>Joints of the ${esc(s.name.toLowerCase())}</h3><div class="btns">${deco.joints().map(j => btn('joint', jointName(j), { v: j, on: deco.joint === j })).join('')}</div></section>` : ''}
       <section><h3>Placed pieces</h3>${items.length ? items.map(i => `<div class="placed"><button data-act="pick" data-v="${i.uid}" class="${s?.uid === i.uid ? 'on' : ''}">${esc(i.name)}</button><button data-act="removeitem" data-v="${i.uid}" aria-label="Remove ${esc(i.name)}">Remove</button></div>`).join('') : '<p class="fine">Nothing placed yet. Step 2 has the pieces.</p>'}</section>
       <section><h3>Our 2026 display</h3>${deco.ORIGINALS.map(g => `<label class="check"><input type="checkbox" data-set="orig:${esc(g)}" ${deco.isShown(g) ? 'checked' : ''}>${g}</label>`).join('')}<div class="btns" style="margin-top:6px">${houseButtons()}</div></section>
-      <section><h3>Keys</h3><dl><dt>W, E, R</dt><dd>Move, turn, resize</dd><dt>D</dt><dd>Copy the piece</dd><dt>G</dt><dd>Set it down</dd><dt>Delete</dt><dd>Remove it</dd><dt>Esc</dt><dd>Let go</dd><dt>Ctrl or ⌘ + Z</dt><dd>Undo, with Shift to redo</dd><dt>1 to 9</dt><dd>Your cues, or the first nine looks</dd><dt>B</dt><dd>Blackout</dd><dt>Q</dt><dd>Stop walking</dd><dt>F</dt><dd>Flashlight while walking</dd></dl></section>`);
+      <section><h3>Keys</h3><dl><dt>W, E, R</dt><dd>Move, turn, resize</dd><dt>D</dt><dd>Copy the piece</dd><dt>G</dt><dd>Set it down</dd><dt>Delete</dt><dd>Remove it</dd><dt>Esc</dt><dd>Let go</dd><dt>Ctrl or ⌘ + Z</dt><dd>Undo, with Shift to redo</dd><dt>1 to 9</dt><dd>Your cues, or the first nine looks</dd><dt>B</dt><dd>Blackout (the circle stops too)</dd><dt>M</dt><dd>Sound on or off</dd><dt>Q</dt><dd>Stop walking</dd><dt>F</dt><dd>Flashlight while walking</dd></dl></section>`);
   }
 
   let queued = false;
-  function refresh() { if (queued) return; queued = true; queueMicrotask(() => { queued = false; drawWork(); drawNote(); drawTag(); drawShop(); $('undo').disabled = !deco.canUndo; $('redo').disabled = !deco.canRedo; }); }
+  function refresh() { if (queued) return; queued = true; queueMicrotask(() => { queued = false; drawWork(); drawNote(); drawTag(); drawShop(); const sb = $('soundBtn'); sb.textContent = sound.on ? 'Sound on' : 'Sound off'; sb.setAttribute('aria-pressed', sound.on); $('undo').disabled = !deco.canUndo; $('redo').disabled = !deco.canRedo; }); }
   function open(k) {
     const was = step; step = k; body.classList.remove('folded'); link = null;
     if (deco.placing && was !== k) deco.cancelPlace(true);
@@ -193,6 +200,7 @@ export function initUI(ctx) {
     pick: v => deco.pickItem(+v), removeitem: v => { deco.pickItem(+v); deco.action('del'); },
     preset: v => deco.setPreset(v), bend: () => deco.action('pose'), resetjoint: () => deco.action('resetjoint'), resetall: () => deco.action('resetall'), joint: v => deco.pickJoint(v),
     mode: v => deco.setMode(v), dup: () => deco.action('dup'), ground: () => deco.action('ground'), del: () => deco.action('del'),
+    sound: () => sound.toggle(), mood: v => { sound.pick(v); if (!sound.on) sound.setOn(true); },
     gel: v => stage.pickLook(v), black: () => stage.setBlack(!stage.black), thunder: () => stage.setThunder(!stage.thunder),
     play: () => (stage.playing >= 0 ? stage.show.stop() : stage.show.play()), sample: () => stage.show.sample(), addcue: () => { stage.show.add(); setTimeout(() => { work.scrollLeft = 1e5; }, 30); }, clearcues: () => { stage.show.clear(); say('Cues removed.'); },
     cue: v => stage.show.jump(+v), cueup: v => stage.show.move(+v, -1), cuedown: v => stage.show.move(+v, 1), cuedel: v => stage.show.remove(+v),
@@ -218,6 +226,7 @@ export function initUI(ctx) {
       if (!d.set) return;
       const [kind, a, b] = d.set.split(':'), v = t.type === 'checkbox' ? t.checked : t.type === 'range' ? +t.value : t.value;
       if (kind === 'view') { set[a] = v; if (a === 'hour') { set.rolling = false; showClock(); } a === 'photo' ? ctx.updatePhoto() : relight(); }
+      if (kind === 's') sound.set(a, v);
       if (kind === 'q') stage.quick(a, v);
       if (kind === 'g') stage.set(a, b, v);
       if (kind === 'p') { deco.setProp(a, v); if (done) deco.commit(); }
@@ -227,6 +236,8 @@ export function initUI(ctx) {
     };
     box.addEventListener('input', e => change(e, false)); box.addEventListener('change', e => change(e, true));
   }
+  $('soundBtn').onclick = () => sound.toggle();
+  addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.matches?.('input[type=text],input[type=number],select')) sound.toggle(); });
   $('undo').onclick = () => deco.undo(); $('redo').onclick = () => deco.redo();
   work.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && work.scrollWidth > work.clientWidth) { work.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   $('tabs').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const all = [...$('tabs').querySelectorAll('button')], i = all.indexOf(document.activeElement); all[(i + d + all.length) % all.length]?.focus(); e.preventDefault(); });
@@ -255,7 +266,7 @@ export function initUI(ctx) {
   // ------------------------------------------------------------------ walking
   $('walkBtn').onclick = () => walk.enter(); $('walkStop').onclick = $('walkOff').onclick = () => walk.exit();
   $('walkOn').onclick = () => { $('paused').hidden = true; walk.lock(); };
-  $('walkHelp').textContent = touch ? 'Left thumb walks, right thumb looks.' : 'W A S D to walk, mouse to look, Shift to run, Space to jump, F for a flashlight, 1 to 9 for lighting looks, Esc to pause';
+  $('walkHelp').textContent = touch ? 'Left thumb walks, right thumb looks.' : 'W A S D to walk, mouse to look, Shift to run, Space to jump, F for a flashlight, 1 to 9 for lighting looks, M for sound, Esc to pause';
   function walking(on) { $('paused').hidden = true; body.classList.toggle('walking', on); deco.setDecorating(!on && (EDITS.includes(step) || shop)); }
 
   function say(t) { const s = $('say'); s.textContent = t; s.classList.add('up'); clearTimeout(sayTimer); sayTimer = setTimeout(() => s.classList.remove('up'), Math.max(2600, t.length * 65)); }
@@ -283,6 +294,12 @@ export function initUI(ctx) {
   $('making').addEventListener('click', e => { const i = e.target.closest('figure button')?.firstElementChild; if (i) { $('lightbox').querySelector('img').src = i.src; $('lightbox').showModal(); } });
   $('lightbox').onclick = () => $('lightbox').close();
 
+  /** loaded: browsers only allow sound after a click, so the way in is also the choice */
+  function ready() {
+    const L = $('loading'), go = loud => { if (loud) sound.setOn(true); L.remove(); if (location.hash === '#walk') walk.enter(); };
+    L.classList.add('ready'); $('loadingText').textContent = 'Something in the yard is humming.'; $('gate').hidden = false;
+    $('enterLoud').onclick = () => go(true); $('enterQuiet').onclick = () => go(false); $('enterLoud').focus({ preventScroll: true });
+  }
   drawTabs(); refresh();
-  return { refresh, update, say, walking, open, openShop, paused: () => { $('paused').hidden = false; }, get step() { return step; } };
+  return { refresh, ready, update, say, walking, open, openShop, paused: () => { $('paused').hidden = false; }, get step() { return step; } };
 }

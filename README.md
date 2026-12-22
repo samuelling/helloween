@@ -2,18 +2,20 @@
 
 Our Watertown Halloween 2026 yard, rebuilt in Blender from photos. Live at **[linglab.org/helloween](https://linglab.org/helloween)**.
 
-The interface is a model-maker's bench: the yard fills the screen, and a green cutting mat below it holds six steps in order.
+The interface is a model-maker's bench: the yard fills the screen, and a green cutting mat below it holds seven steps in order.
 
 1. **Look:** a 24-hour clock with sunrise, noon, golden hour, sunset, dusk and night (or a whole day in 45 seconds), the house as it was for Halloween 2026 or as a clean slate, twelve places to stand, and our real photo laid over the model where we have one.
 2. **Dress:** 54 props as card cut-outs. Drag one up into the yard, or click it and then click a spot (Shift puts down several). Start from our display or a clean slate, and put away any part of our display on its own.
 3. **Pose:** pick a body, then a preset, or bend it joint by joint.
 4. **Light:** twelve looks as a gel swatch book, a short set of adjustments, and 14 lamps and effects to plant.
-5. **Show:** looks saved as cues on a ruler, each card as wide as it is long in seconds. They play in a loop.
-6. **Keep:** copy a link, save a picture, save or open a yard file, or start over.
+5. **Sound:** a guttural drone made of ten voices. Pick who's out there, then set growl, depth, unrest, echo and how much of each. M turns it on and off from anywhere.
+6. **Show:** looks saved as cues on a ruler, each card as wide as it is long in seconds. They play in a loop.
+7. **Keep:** copy a link, save a picture, save or open a yard file, or start over.
 
 A selected piece wears a paper tag with its tools and settings. **Workshop** opens every control at once: picture settings, eight fixture groups, joints, a list of placed pieces, the original display and the keyboard shortcuts. **Fold** puts the mat away.
 
 - **Walking:** press *Walk the yard* or open [linglab.org/helloween/#walk](https://linglab.org/helloween/#walk). WASD or arrow keys move, the mouse looks, Shift runs, Space jumps, F toggles a flashlight, Esc pauses and Q stops. On a phone, the left thumb walks and the right thumb looks. Collision uses a BVH (`walk.js`), so you climb the porch steps and can't walk through walls or skeletons.
+- **Voices** (`voices.js`, `sound.js`): nothing is recorded. Each voice is a physical model of a throat: vocal folds buzzing into a tube shaped by a tongue and lips, with the every-other-beat false-fold closure that drops throat singing an octave. Five kneel in the circle, one is under the altar, one is on the porch, two whisper near you and one wails far off. `sound.js` places them in the yard and follows the camera, so walking closer makes them louder. Flashes make them strain, a blackout stops the circle, and on a clean slate they move inside the house. Browsers only allow sound after a click, so the page asks on the way in.
 - **Code:** `app.js` runs the scene, camera and picture. `ui.js` and `style.css` are the whole interface. `decorator.js` and `stage.js` do the placing and the lighting, have no interface of their own, and call `ui.refresh()` when something changes. `src/cut_thumbs.py` renders the card cut-outs in `props/cut/`.
 - `neighborhood.js` + `geo/`: the real block around the house, which you can walk. It has terrain from USGS 3DEP elevation draped with the MassGIS 2025 aerial photo, and OpenStreetMap building footprints extruded into houses with hip roofs textured from that aerial; our lot and the house next door are modelled in detail instead. Heights are estimated from footprint area because none of the sources record them. `src/geo_build.py` rebuilds it; the files store model-local metres only (no lat/lon). Data: © OpenStreetMap contributors (ODbL), MassGIS, USGS.
 - **Props and lamps** (`decorator.js`, `poses.js`, `props/`): 54 props sculpted in Blender by `src/props_hq.py` (originals: `src/props_lib.py`). Categories are Occult, Bones, Creatures, Ghouls, Graveyard, Spooky stuff and the 2026 display pieces, plus 10 light types and 4 effects. The Occult set has 18 séance and coven pieces: séance table with a spirit board, ritual circle, hooded cultists, crimson acolytes, kneeling and headless worshippers, levitating woman, black altar, horned idol, sigil banner, a painted sigil that sticks to walls, black candles, miniature house, inverted cross, burning wicker effigy, crown under glass, hanging poppets and shrouded mirror. It also adds a hellfire pit, a blacklight, a blood-moon sky and a positional coven chant (synthesized audio that gets louder as you approach).

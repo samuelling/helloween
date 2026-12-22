@@ -141,6 +141,8 @@ body.walking :is(#sign, #tools, #bench, #shop, #tag, #string) { display: none; }
 #loading { position: absolute; inset: 0; display: grid; place-items: center; background: var(--grid), var(--mat); z-index: 12; } #loading > div { width: min(380px, 80vw); } #loading h1 { font-size: 76px; }
 #loading p { font-size: 18px; margin: 8px 0 12px; min-height: 1.5em; } .rule { height: 14px; border-bottom: 2px solid var(--soft); background: repeating-linear-gradient(90deg, var(--soft) 0 1px, transparent 1px 5%); } .rule i { display: block; height: 100%; width: 0; background: var(--tape); }
 
+#gate { margin-top: 18px; } #loading.ready .rule { display: none; }
+
 /* ---- below the yard */
 main { max-width: 1180px; margin: 0 auto; padding: 72px 24px 90px; background: var(--mat); } body { background: var(--grid), var(--mat); } main { background: none; }
 main h2 { font: 500 44px/1.05 var(--title); margin: 64px 0 10px; } main h2:first-child { margin-top: 0; } main > p { max-width: 68ch; font-size: 17px; margin-bottom: 14px; }
@@ -153,6 +155,7 @@ figure div { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } figure b
 /* ---- small screens: the bench becomes a sheet you can fold away */
 @media (max-width: 760px) {
   #sign h1 { font-size: 40px; } #sign { left: 14px; top: 8px; } #sign p { font-size: 14px; max-width: 200px; line-height: 1.25; } body.decorating #sign p { display: none; } body.decorating #sign h1 { font-size: 33px; padding-top: 5px; }
+  body.decorating #soundBtn { display: none; }
   #tools { right: 10px; top: 12px; gap: 5px; } #tools .btn { padding: 7px 10px 8px; font-size: 15px; }
   #tabs { left: 0; right: 0; padding: 0 8px; overflow-x: auto; pointer-events: auto; scrollbar-width: none; gap: 4px; } #tabs::-webkit-scrollbar { display: none; } #tabs button { padding-left: 12px; padding-right: 13px; flex: none; } #tabs .gap { flex: 0 0 4px; }
   #mat { height: 268px; } #note { padding: 0 12px; } #note p { font-size: 15px; line-height: 1.25; } #work { padding: 6px 12px 0; gap: 26px; } .jump { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }

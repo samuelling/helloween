@@ -10,10 +10,11 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { initWalk } from './walk.js?v=22';
 import { addNeighborhood } from './neighborhood.js?v=24';
-import { initDecorator } from './decorator.js?v=23';
+import { initDecorator } from './decorator.js?v=25';
 import { initStage } from './stage.js?v=23';
-import { initUI } from './ui.js?v=24';
+import { initUI } from './ui.js?v=25';
 import { skyAt } from './sun.js?v=23';
+import { initSound } from './sound.js?v=25';
 import { light as baked, loadMaterials, bakeLit, skyLit, takeBake, makeSky } from './materials.js?v=23';
 
 const PUBLIC_PHOTOS = new Set(['IMG_9899.jpeg','IMG_0134.jpeg','IMG_0135.jpeg','IMG_0136.jpeg',
@@ -55,7 +56,7 @@ composer.addPass(new OutputPass());
 const hemi = new THREE.HemisphereLight(0xbfd4ff, 0x2a2018, 0);
 scene.add(hemi);
 const lights = [];
-let info, walk, deco, stageDesk, ui, range = { red: 0, warm: 0, sky: 1 }, envDirty = 2;
+let info, walk, deco, stageDesk, sound, ui, range = { red: 0, warm: 0, sky: 1 }, envDirty = 2;
 
 function resize() {
   const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return;
@@ -116,14 +117,17 @@ Promise.all([fetch('scene.json?v=21').then(r => r.json()), fetch('light.json?v=3
   }
   scene.traverse(o => { if (o.isMesh && o.material.userData?.power) glows.add(o.material); });
   stageDesk = initStage({ scene, lights, invalidate: () => { envDirty = 12; }, onChange: () => ui?.refresh('stage') });
-  deco = initDecorator({ lights, getHour: () => set.hour, setHour: h => { set.hour = h; set.rolling = false; applyLighting(); ui?.refresh('view'); }, scene, camera, renderer, orbit: controls, root, hood, stage: stageDesk, redLights: lights.filter(l => l.userData.red),
+  let figure = null; root.traverse(o => { if (!figure && /^Horned_Figure/.test(o.name)) figure = o; });
+  const mouth = figure && new THREE.Box3().setFromObject(figure), figureAt = mouth && [(mouth.min.x + mouth.max.x) / 2, mouth.min.y + 1.5, (mouth.min.z + mouth.max.z) / 2];
+  sound = initSound({ camera, isClean: () => scene.userData.clean, isBlack: () => stageDesk.black, figure: () => figureAt, onChange: () => ui?.refresh('sound'), say: t => ui?.say(t) });
+  deco = initDecorator({ lights, sound, getHour: () => set.hour, setHour: h => { set.hour = h; set.rolling = false; applyLighting(); ui?.refresh('view'); }, scene, camera, renderer, orbit: controls, root, hood, stage: stageDesk, redLights: lights.filter(l => l.userData.red),
     onChange: () => ui?.refresh('deco'), say: t => ui?.say(t) });
   await deco.ready;
-  ui = initUI({ deco, stage: stageDesk, walk, camera, cameras: info.cameras, set, relight: applyLighting, goTo, hasPhoto: c => PUBLIC_PHOTOS.has(c?.photo), get current() { return current; }, updatePhoto,
+  ui = initUI({ deco, stage: stageDesk, sound, walk, camera, cameras: info.cameras, set, relight: applyLighting, goTo, hasPhoto: c => PUBLIC_PHOTOS.has(c?.photo), get current() { return current; }, updatePhoto,
     snapshot: () => { composer.render(); return new Promise(ok => renderer.domElement.toBlob(ok, 'image/png')); } });
   applyLighting(); resize(); goTo(info.cameras[0], false);
-  window.__hw = { THREE, scene, camera, deco, walk, stage: stageDesk, renderer, composer, controls, ui, set, goTo: n => goTo(info.cameras.find(c => c.name === n), false), lights };
-  $('loading').remove(); renderer.shadowMap.needsUpdate = true;
+  window.__hw = { THREE, scene, camera, deco, walk, stage: stageDesk, renderer, composer, controls, ui, set, sound, goTo: n => goTo(info.cameras.find(c => c.name === n), false), lights };
+  ui.ready(); renderer.shadowMap.needsUpdate = true;
   const clock = new THREE.Clock(); let frame = 0, slow = 0.016, since = 0;
   renderer.setAnimationLoop(() => {
     const dt = clock.getDelta();
@@ -138,8 +142,7 @@ Promise.all([fetch('scene.json?v=21').then(r => r.json()), fetch('light.json?v=3
     // keep it smooth: if frames run long, trade a little sharpness for speed
     if (!document.hidden && !set.rolling && dt < 0.5) { slow = slow * 0.97 + dt * 0.03; if (++since > 120 && slow > 0.030 && renderer.getPixelRatio() > 0.7) { renderer.setPixelRatio(Math.max(0.7, renderer.getPixelRatio() * 0.8)); resize(); since = 0; slow = 0.02; } }
   });
-  if (location.hash === '#walk') walk.enter();
-}).catch(e => { console.error(e); if ($('loading')) say("The yard didn't load. Check your connection, then reload the page."); });
+}).catch(e => { console.error(e); if ($('loading') && !ui) say("The yard didn't load. Check your connection, then reload the page."); });
 
 // ------------------------------------------------------------ lighting controls
 const PI = Math.PI, glows = new Set(), tmpC = new THREE.Color();
@@ -180,6 +183,7 @@ function frameLighting() {
   const lum = (R.bounce.r + R.bounce.g + R.bounce.b) + .4 + 6 * (k.h.g - .0115);
   scene.environmentIntensity = envLevel > 0 ? THREE.MathUtils.clamp(lum / envLevel, .1, 2.5) : 1;
   if (envDirty === 1) envLevel = lum;
+  sound?.update(R.bounce.r + R.bounce.g + R.bounce.b);
 }
 const tmpT = new THREE.Color(), WHITE = new THREE.Color(1, 1, 1);
 let envLevel = 0;

@@ -84,7 +84,7 @@ export function initWalk({ scene, camera, renderer, orbit, root, ui, solid = [],
   addEventListener('keyup', e => { state.keys[e.code] = false; });
 
   let drag = null;
-  renderer.domElement.addEventListener('pointerdown', e => { if (state.on && !plc.isLocked && e.pointerType === 'mouse') { drag = [e.clientX, e.clientY]; lock(); } });
+  renderer.domElement.addEventListener('pointerdown', e => { if (state.on && !plc.isLocked && e.pointerType === 'mouse') { drag = [e.clientX, e.clientY]; lock(); e.stopImmediatePropagation(); } }, true);      // before the bench's own handles see it
   addEventListener('pointerup', () => { drag = null; });
   addEventListener('pointermove', e => { if (!drag || !state.on || plc.isLocked) return; const q = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); q.y -= (e.clientX - drag[0]) * .004; q.x = THREE.MathUtils.clamp(q.x - (e.clientY - drag[1]) * .004, -1.4, 1.4); camera.quaternion.setFromEuler(q); drag = [e.clientX, e.clientY]; });
 

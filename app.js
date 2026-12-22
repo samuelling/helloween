@@ -8,7 +8,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { initWalk } from './walk.js?v=29';
+import { initWalk } from './walk.js?v=31';
 import { addBlock } from './block.js?v=2';
 import { FogPass } from './fog.js?v=1';
 import { initDecorator } from './decorator.js?v=28';

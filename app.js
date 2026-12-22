@@ -9,14 +9,14 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { initWalk } from './walk.js?v=29';
-import { addBlock } from './block.js?v=1';
+import { addBlock } from './block.js?v=2';
 import { FogPass } from './fog.js?v=1';
 import { initDecorator } from './decorator.js?v=28';
 import { initStage } from './stage.js?v=23';
-import { initUI } from './ui.js?v=28';
+import { initUI } from './ui.js?v=30';
 import { skyAt } from './sun.js?v=23';
 import { initSound } from './sound.js?v=28';
-import { light as baked, lamps as farLamps, loadMaterials, bakeLit, takeBake, makeSky } from './materials.js?v=28';
+import { light as baked, lamps as farLamps, loadMaterials, bakeLit, takeBake, makeSky } from './materials.js?v=30';
 
 const PUBLIC_PHOTOS = new Set(['IMG_9899.jpeg','IMG_0134.jpeg','IMG_0135.jpeg','IMG_0136.jpeg',
   'IMG_0137.jpeg','IMG_0138.jpeg','IMG_0140.jpeg']);

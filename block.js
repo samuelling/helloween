@@ -2,7 +2,7 @@
 // the same size (block.json). The houses themselves are made up: six designs and a garage, sculpted once each in
 // src/exterior/block.py, then mirrored and repainted. Roads, fences, wires and bare trees are street.glb.
 import * as THREE from 'three';
-import { bakeLit, takeBake, lamps } from './materials.js?v=28';
+import { bakeLit, takeBake, lamps } from './materials.js?v=30';
 
 const SOLID = /^(B_)?(hb_|brick|stone|concrete|paint_floor|granite|pole|bark|steel|plastic|lawn|asphalt|drive|litter|walk|mulch|gutter)/;
 

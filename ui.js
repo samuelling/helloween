@@ -294,7 +294,7 @@ export function initUI(ctx) {
   const pic = (src, alt) => `<button aria-label="Enlarge: ${alt}"><img loading="lazy" src="${src}" alt="${alt}"></button>`;
   $('pairs').innerHTML = [['Cam_01_Street_Wide', 'IMG_9899'], ['Cam_03_Ritual', 'IMG_0134'], ['Cam_04_Horned_Figure', 'IMG_0135'], ['Cam_05_Low_Angle', 'IMG_0137'], ['Cam_08_Overhead', 'IMG_0140'], ['Cam_01_Street_Wide'], ['Cam_03_Ritual']]
     .map(([r, ph]) => `<figure><div>${pic(`renders/${r}.jpg?v=27`, 'Render')}${ph ? pic(`photos/${ph}.jpg`, 'Our photo') : pic(`renders/${r}_day.jpg?v=27`, 'Render by day')}</div><figcaption>${VIEWS[r]}, ${ph ? 'render and photo' : 'night and day'}</figcaption></figure>`).join('');
-  $('stills').innerHTML = [['Yard', 'Ten worshippers at the stone altar'], ['Porch', 'The porch'], ['Hero', 'From across the street'], ['Side', 'The side nobody photographed, so we invented it']].map(([f, t]) => `<figure>${pic(`renders/${f}.jpg?v=27`, t)}<figcaption>${t}</figcaption></figure>`).join('');
+  $('stills').innerHTML = [['Fog', 'Three houses down, the fog starts (straight from the page)'], ['Street_night', 'Our street at night: real layout, made-up houses'], ['Street_morning', 'The same street on a foggy morning'], ['Yard', 'Ten worshippers at the stone altar'], ['Porch', 'The porch'], ['Hero', 'From across the street'], ['Side', 'The side nobody photographed, so we invented it']].map(([f, t]) => `<figure>${pic(`renders/${f}.jpg?v=30`, t)}<figcaption>${t}</figcaption></figure>`).join('');
   $('making').addEventListener('click', e => { const i = e.target.closest('figure button')?.firstElementChild; if (i) { $('lightbox').querySelector('img').src = i.src; $('lightbox').showModal(); } });
   $('lightbox').onclick = () => $('lightbox').close();
 

@@ -23,6 +23,7 @@ export function bakeLit(m, own = LIT) {        // own.uLit: 0 for a house with n
       if (uLampC.r > 0.0) { vec3 wn = inverseTransformDirection(normal, viewMatrix); for (int i = 0; i < 4; i++) { vec3 q = uLamp[i] - vWp; float d2 = dot(q, q), k = 1.0 - smoothstep(300.0, 900.0, d2); if (k > 0.0) { q *= inversesqrt(d2); irradiance += uLampC * (k * max(dot(wn, q), 0.0) * smoothstep(-0.05, 0.35, q.y) / d2) * smoothstep(0.0, 0.5, vBake.b); } } }
       #ifdef USE_ENVMAP
         iblIrradiance = vec3( 0.0 ); radiance *= 0.12 + 0.88 * smoothstep( 0.02, 0.7, vBake.b );
+        { float far = smoothstep( 12.0, 32.0, distance( vWp.xz, vec2( 0.5, 12.6 ) ) ); radiance = mix( radiance, vec3( dot( radiance, vec3( 0.08, 0.5, 0.42 ) ) ) * 0.7, far ); }      // reflections are captured outside our house: down the block, keep their brightness but not its red
       #endif`);
   };
   m.customProgramCacheKey = () => 'bake';
@@ -35,7 +36,7 @@ export function takeBake(geo) {
 }
 
 export async function loadMaterials(aniso = 8) {
-  const spec = await fetch('tex/materials.json?v=2').then(r => r.json()), TL = new THREE.TextureLoader(), cache = {}, out = {};
+  const spec = await fetch('tex/materials.json?v=3').then(r => r.json()), TL = new THREE.TextureLoader(), cache = {}, out = {};
   const wait = [];
   const tex = (set, ch, tile) => {
     const k = `${set}_${ch}`;
